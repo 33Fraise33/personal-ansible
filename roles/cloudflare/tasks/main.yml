@@ -24,7 +24,7 @@
   loop: "{{ domain.external }}"
   when: item.ipv6 is defined
 
-- name: Set proxied cname records
+- name: Set cname records
   community.general.cloudflare_dns:
     zone: "{{ item.domain }}"
     type: CNAME
@@ -36,7 +36,14 @@
     state: present
     solo: true
   loop:
-    # FRAI.Se
+    - record: 'roadwarrior'
+      value: 'beokpdcort01.unitix.be'
+      domain: unitix.be
+      proxied: false
+    - record: home
+      value: b8f60adc0cd2.sn.mynetname.net
+      domain: frai.se
+      proxied: false
     - record: 'calendar'
       value: 'ghs.googlehosted.com'
       domain: frai.se
