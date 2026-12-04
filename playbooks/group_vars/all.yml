@@ -307,22 +307,9 @@ domain:
       answer: "{{ traefik.home.ip }}"
   external:  # specific ipv4 at the front, no ipv4 = ddclient
     # UNITIX.BE
-    # - name: beokpdcort01
-    #   ipv6: "2a12:4946:4002::1"
-    #   ipv4: "31.24.249.70"
-    #   domain: unitix.be
     - name: inform
-      ipv4: "31.24.249.70"
+      ipv4: '185.174.7.52'
       domain: unitix.be
-    # FRAI.SE
-    - name: wireguard
-      domain: frai.se
-      # ipv6: ""
-      ipv4: "31.24.249.70"
-    - name: acc
-      domain: frai.se
-    - name: home
-      domain: frai.se
 
 matrix_base_url: matrix.frai.se
 
