@@ -25,6 +25,7 @@
     state: started
     pull: true
     labels:
+      wud.watch.digest: "true"
       traefik.http.routers.scrutiny.tls: "true"
       traefik.http.routers.scrutiny.tls.certresolver: "le"
       traefik.http.services.scrutiny.loadbalancer.server.port: "8080"

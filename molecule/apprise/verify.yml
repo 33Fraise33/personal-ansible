@@ -29,6 +29,7 @@
           - apprise_container.container.HostConfig.RestartPolicy.Name == 'always'
           - "'molecule-apprise' in apprise_container.container.NetworkSettings.Networks"
           - apprise_container.container.Config.Labels['wud.tag.include'] == '^2$'
+          - apprise_container.container.Config.Labels['wud.watch.digest'] == 'true'
           - apprise_container.container.Config.Labels['traefik.http.routers.apprise.rule'] == 'Host(`apprise.test`)'
           - apprise_container.container.Config.Env is contains('APPRISE_STATEFUL_MODE=simple')
           - apprise_container.container.Config.Env is contains('APPRISE_TRUSTED_ORIGINS=https://apprise.test')

@@ -62,6 +62,7 @@
     labels:
       traefik.enable: "false"
       wud.tag.include: '^9$'
+      wud.watch.digest: "true"
   no_log: true
   vars:
     static_dict:

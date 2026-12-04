@@ -23,6 +23,13 @@
             item.container.State.Health.Status == 'healthy'
       loop: "{{ dawarich_containers.results }}"
 
+    - name: Assert Dawarich database watches digest updates
+      ansible.builtin.assert:
+        that:
+          - item.container.Config.Labels['wud.watch.digest'] == 'true'
+          - item.container.Config.Labels['wud.tag.include'] == '^17-3.5-alpine$'
+      loop: "{{ dawarich_containers.results | selectattr('item', 'equalto', 'dawarich_db') }}"
+
     - name: Inspect shared Valkey
       community.docker.docker_container_info:
         name: valkey
