@@ -105,6 +105,8 @@
       - /var/run/docker.sock:/var/run/docker.sock:ro
     labels:
       traefik.enable: "false"
+      wud.tag.include: '^1$'
+      wud.watch.digest: "true"
 
 - name: Allow non-root host-networked Traefik to bind HTTP and HTTPS
   ansible.posix.sysctl:

@@ -63,6 +63,7 @@
     labels:
       traefik.enable: "false"
       wud.tag.include: '^{{ dawarich_postgres_version }}$'
+      wud.watch.digest: "true"
 
 - name: Start Dawarich web application
   community.docker.docker_container:

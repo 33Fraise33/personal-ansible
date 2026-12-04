@@ -25,6 +25,7 @@
           - item.container.HostConfig.CapDrop is contains('NET_RAW')
           - item.container.HostConfig.SecurityOpt is contains('no-new-privileges:true')
           - item.container.HostConfig.RestartPolicy.Name == 'always'
+          - item.container.Config.Labels['wud.watch.digest'] == 'true'
       loop: "{{ immich_containers.results }}"
 
     - name: Assert Immich application containers use the dedicated service user
@@ -44,6 +45,7 @@
         that:
           - immich_postgres.container.Config.User == ''
           - immich_postgres.container.HostConfig.ShmSize == 134217728
+          - immich_postgres.container.Config.Labels['wud.trigger.exclude'] == 'docker.upgradeany'
 
     - name: Inspect PostgreSQL main process user
       community.docker.docker_container_exec:

@@ -27,6 +27,7 @@
       traefik.http.routers.apprise.tls.certresolver: le
       traefik.http.services.apprise.loadbalancer.server.port: "8000"
       wud.tag.include: '^2$'
+      wud.watch.digest: "true"
   no_log: true
   vars:
     apprise_container_env:
