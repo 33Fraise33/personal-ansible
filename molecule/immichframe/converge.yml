@@ -1,0 +1,44 @@
+---
+- name: Converge ImmichFrame entrypoint without the Immich stack
+  hosts: all
+  gather_facts: false
+  vars:
+    docker:
+      dir:
+        config: /tmp/molecule-immichframe-config
+    immich_network: molecule-immichframe
+    immichframe_container_name: molecule-immichframe
+    immichframe_server_url: http://molecule-immichframe-api:2283
+    immichframe_api_key: molecule-test-key-not-a-secret
+  tasks:
+    - name: Deploy ImmichFrame
+      ansible.builtin.import_role:
+        name: immich
+        tasks_from: immichframe
+
+    - name: Pause for ImmichFrame runtime inspection
+      ansible.builtin.pause:
+        seconds: 5
+
+    - name: Inspect ImmichFrame startup logs
+      ansible.builtin.command:
+        argv:
+          - docker
+          - logs
+          - molecule-immichframe
+      delegate_to: localhost
+      become: false
+      register: immichframe_startup_logs
+      changed_when: false
+
+    - name: Show ImmichFrame startup logs
+      ansible.builtin.debug:
+        msg: "{{ immichframe_startup_logs.stdout_lines + immichframe_startup_logs.stderr_lines }}"
+
+    - name: Reject ImmichFrame runtime warnings and errors
+      ansible.builtin.assert:
+        that:
+          - >-
+            (immichframe_startup_logs.stdout ~ immichframe_startup_logs.stderr)
+            is not regex('(?im)(warn|fail|crit|error):')
+          - "'The file is the source of truth' in immichframe_startup_logs.stdout"

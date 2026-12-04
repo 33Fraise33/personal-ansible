@@ -1,0 +1,12 @@
+# {{ ansible_managed }}
+---
+General:
+  DownloadImages: false
+  Interval: 20
+  UnitSystem: metric
+  PhotoDateFormat: dd/MM/yyyy
+  ClockFormat: HH:mm
+Accounts:
+  - ImmichServerUrl: {{ immichframe_server_url | to_json }}
+    ApiKey: {{ immichframe_api_key | to_json }}
+    ImagesFromDate: "2017-07-01"

@@ -178,3 +178,7 @@
       traefik.http.routers.immich.tls: "true"
       traefik.http.routers.immich.tls.certresolver: "le"
       traefik.http.services.immich.loadbalancer.server.port: "2283"
+
+- name: Import ImmichFrame Tasks
+  ansible.builtin.import_tasks: immichframe.yml
+  tags: immichframe, frame

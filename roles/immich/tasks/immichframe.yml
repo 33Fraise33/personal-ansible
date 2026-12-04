@@ -1,0 +1,80 @@
+---
+- name: Validate ImmichFrame API key
+  ansible.builtin.assert:
+    that:
+      - immichframe_api_key | default('') | length > 0
+    fail_msg: Supply immichframe_api_key through Vault or CI variables.
+  no_log: true
+
+- name: Create ImmichFrame service user
+  ansible.builtin.user:
+    name: immichframe
+    comment: ImmichFrame service user
+    system: true
+    create_home: false
+
+- name: Gather ImmichFrame service account IDs
+  ansible.builtin.getent:
+    database: passwd
+    key: immichframe
+
+- name: Create ImmichFrame configuration directory
+  ansible.builtin.file:
+    path: "{{ docker.dir.config }}/immichframe"
+    state: directory
+    owner: immichframe
+    group: immichframe
+    mode: "0700"
+
+- name: Render authoritative ImmichFrame settings
+  ansible.builtin.template:
+    src: immichframe-settings.yml.j2
+    dest: "{{ docker.dir.config }}/immichframe/Settings.yml"
+    owner: immichframe
+    group: immichframe
+    mode: "0600"
+  register: immichframe_settings
+  no_log: true
+  diff: false
+
+- name: Setup ImmichFrame container
+  community.docker.docker_container:
+    name: immichframe
+    image: ghcr.io/immichframe/immichframe:latest
+    user: "{{ ansible_facts.getent_passwd['immichframe'][1] }}:{{ ansible_facts.getent_passwd['immichframe'][2] }}"
+    networks:
+      - name: "{{ immich_network }}"
+    volumes:
+      - "{{ docker.dir.config }}/immichframe:/app/Config:ro"
+    env:
+      IMMICHFRAME_CONFIG_SOURCE: file
+      TZ: Europe/Brussels
+    restart: "{{ immichframe_settings.changed }}"
+    restart_policy: always
+    state: healthy
+    pull: true
+    healthcheck:
+      test:
+        - CMD
+        - bash
+        - -ec
+        - >-
+          exec 3<>/dev/tcp/127.0.0.1/8080;
+          printf 'GET /api/Config HTTP/1.0\r\nHost: localhost\r\n\r\n' >&3;
+          read -r status <&3;
+          [[ "$status" == *" 200 "* ]]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    cap_drop:
+      - ALL
+    security_opts:
+      - no-new-privileges:true
+    labels:
+      traefik.enable: "true"
+      traefik.docker.network: "{{ immich_network }}"
+      traefik.http.routers.immichframe.rule: Host(`immichframe.frai.se`)
+      traefik.http.routers.immichframe.tls: "true"
+      traefik.http.routers.immichframe.tls.certresolver: le
+      traefik.http.services.immichframe.loadbalancer.server.port: "8080"

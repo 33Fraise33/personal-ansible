@@ -4,6 +4,48 @@ Deploys Immich, its PostgreSQL database, and the machine-learning service on
 the shared `services` Docker network. Valkey is supplied separately by the
 `valkey` role.
 
+## ImmichFrame
+
+`playbooks/immich.yml` has a separate ImmichFrame play using this role's
+`immichframe` task entrypoint. Select it with `--tags immichframe` to leave the
+Immich, PostgreSQL, machine-learning, and Valkey containers untouched.
+
+ImmichFrame is served at **https://immichframe.frai.se** through Traefik, with
+no published host port and no Authelia middleware. It connects to
+`http://immich:2283` on `immich_network`. The shared network and Immich must
+already exist when running only this play. DNS for the hostname must point
+to the existing Traefik entrypoint.
+
+Supply `immichframe_api_key` through encrypted inventory or secret injection.
+Create a dedicated Immich API key with these upstream-documented permissions:
+`album.read`, `album.statistics`, `asset.view`, `asset.read`, `asset.statistics`,
+`face.read`, `memory.read`, `person.read`, `person.statistics`, and `tag.read`.
+Do not use an administrative API key.
+
+**The Immich API key does not authenticate slideshow visitors.** Anyone who can
+reach this hostname can view the configured photos. Upstream recommends against
+public exposure without viewer authentication; restrict reachability externally
+if the slideshow must remain private.
+
+`templates/immichframe-settings.yml.j2` is the authoritative configuration.
+It produces `{{ docker.dir.config }}/immichframe/Settings.yml`, owned by the
+dedicated `immichframe` service user with mode `0600`. The container runs with
+that user's numeric UID:GID and mounts the configuration directory read-only.
+`IMMICHFRAME_CONFIG_SOURCE: file` disables database-backed settings and the admin
+UI. File changes trigger a container restart because settings are read only at
+startup. Image downloading is disabled, so no persistent image cache is needed.
+
+The official `latest` image is used without WUD tag overrides. Current upstream
+requires Immich **3.3.0 or newer**. `immichframe_server_url` and
+`immichframe_container_name` are deliberate overrides used by the isolated
+Molecule scenario; production uses the defaults above.
+
+Local-only validation: `molecule test --scenario-name immichframe`. The scenario
+uses a mock Immich version API and separate container/network names, checks
+idempotency, startup logs, non-root execution, settings permissions, read-only
+mounts, disabled admin editing, and the client configuration endpoint. It does
+not validate photo retrieval against a real Immich library.
+
 ## Intel Arc acceleration
 
 Set `immich_hardware_acceleration: true` for a host with an Intel GPU. The

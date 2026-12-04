@@ -1,0 +1,83 @@
+---
+- name: Verify ImmichFrame deployment
+  hosts: all
+  gather_facts: false
+  tasks:
+    - name: Gather ImmichFrame service account IDs
+      ansible.builtin.getent:
+        database: passwd
+        key: immichframe
+
+    - name: Inspect ImmichFrame container
+      community.docker.docker_container_info:
+        name: molecule-immichframe
+      register: immichframe_info
+
+    - name: Assert ImmichFrame isolation and routing
+      ansible.builtin.assert:
+        that:
+          - immichframe_info.container.State.Status == 'running'
+          - immichframe_info.container.State.Health.Status == 'healthy'
+          - >-
+            immichframe_info.container.Config.User ==
+            ansible_facts.getent_passwd['immichframe'][1] ~ ':' ~
+            ansible_facts.getent_passwd['immichframe'][2]
+          - "'IMMICHFRAME_CONFIG_SOURCE=file' in immichframe_info.container.Config.Env"
+          - immichframe_info.container.HostConfig.RestartPolicy.Name == 'always'
+          - "'ALL' in immichframe_info.container.HostConfig.CapDrop"
+          - "'no-new-privileges:true' in immichframe_info.container.HostConfig.SecurityOpt"
+          - immichframe_info.container.HostConfig.PortBindings | default({}, true) | length == 0
+          - "'molecule-immichframe' in immichframe_info.container.NetworkSettings.Networks"
+          - >-
+            immichframe_info.container.Config.Labels['traefik.http.routers.immichframe.rule']
+            == 'Host(`immichframe.frai.se`)'
+          - "'traefik.http.routers.immichframe.middlewares' not in immichframe_info.container.Config.Labels"
+          - >-
+            immichframe_info.container.Mounts | selectattr('Destination', 'equalto', '/app/Config')
+            | selectattr('RW', 'equalto', false) | list | length == 1
+
+    - name: Inspect settings permissions
+      ansible.builtin.stat:
+        path: /tmp/molecule-immichframe-config/immichframe/Settings.yml
+      register: immichframe_settings_file
+
+    - name: Check that no settings database was created
+      ansible.builtin.stat:
+        path: /tmp/molecule-immichframe-config/immichframe/immichframe.db
+      register: immichframe_database
+
+    - name: Assert protected file-only settings
+      ansible.builtin.assert:
+        that:
+          - immichframe_settings_file.stat.mode == '0600'
+          - immichframe_settings_file.stat.pw_name == 'immichframe'
+          - not immichframe_database.stat.exists
+
+    - name: Request client configuration from the isolated network
+      community.docker.docker_container_exec:
+        container: molecule-immichframe-api
+        command:
+          - python
+          - -c
+          - |
+            import json
+            from urllib.request import urlopen
+            with urlopen("http://molecule-immichframe:8080/api/Config") as response:
+                body = response.read().decode()
+            assert isinstance(json.loads(body), dict)
+            assert "molecule-test-key-not-a-secret" not in body
+      changed_when: false
+
+    - name: Check file-managed admin state
+      community.docker.docker_container_exec:
+        container: molecule-immichframe-api
+        command:
+          - python
+          - -c
+          - |
+            import json
+            from urllib.request import urlopen
+            with urlopen("http://molecule-immichframe:8080/api/admin/status") as response:
+                status = json.load(response)
+            assert status["state"] == "file", status
+      changed_when: false
