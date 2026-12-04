@@ -10,6 +10,7 @@
     - automations.yaml
     - customize.yaml
     - scripts.yaml
+    - knx_entities.yaml
   notify: Restart homeassistant
 
 - name: Copy configuration templates to directory
