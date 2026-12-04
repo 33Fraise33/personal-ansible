@@ -1,0 +1,159 @@
+---
+light:
+  - name: Zitplaats
+    address: 0/0/2
+    state_address: 0/1/2
+    brightness_address: 0/3/2
+    brightness_state_address: 0/4/2
+  - name: TV Meubel
+    address: 0/0/3
+    state_address: 0/1/3
+    brightness_address: 0/3/3
+    brightness_state_address: 0/4/3
+  - name: Eetplaats
+    address: 0/0/4
+    state_address: 0/1/4
+    brightness_address: 0/3/4
+    brightness_state_address: 0/4/4
+  - name: Eetplaats Luster
+    address: 0/0/5
+    state_address: 0/1/5
+  - name: Keuken Vuur
+    address: 0/0/6
+    state_address: 0/1/6
+    brightness_address: 0/3/6
+    brightness_state_address: 0/4/6
+  - name: Keuken Eiland
+    address: 0/0/7
+    state_address: 0/1/7
+    brightness_address: 0/3/7
+    brightness_state_address: 0/4/7
+  - name: Keuken Doorgang
+    address: 0/0/8
+    state_address: 0/1/8
+    brightness_address: 0/3/8
+    brightness_state_address: 0/4/8
+  - name: WC Spots
+    address: 0/0/1
+    state_address: 0/1/1
+    brightness_address: 0/3/1
+    brightness_state_address: 0/4/1
+  - name: Berging
+    address: 0/0/9
+    state_address: 0/1/9
+  - name: Wasplaats
+    address: 0/0/10
+    state_address: 0/1/10
+  - name: WC Beneden
+    address: 0/0/11
+    state_address: 0/1/11
+  - name: Slaapkamer Straat
+    address: 0/0/12
+    state_address: 0/1/12
+    brightness_address: 0/3/12
+    brightness_state_address: 0/4/12
+  - name: Slaapkamer Tuin
+    address: 0/0/13
+    state_address: 0/1/13
+    brightness_address: 0/3/13
+    brightness_state_address: 0/4/13
+  - name: Slaapkamer Zolder
+    address: 0/0/14
+    state_address: 0/1/14
+    brightness_address: 0/3/14
+    brightness_state_address: 0/4/14
+  - name: Bureau Gang
+    address: 0/0/15
+    state_address: 0/1/15
+    brightness_address: 0/3/15
+    brightness_state_address: 0/4/15
+  - name: Badkamer
+    address: 0/0/16
+    state_address: 0/1/16
+    brightness_address: 0/3/16
+    brightness_state_address: 0/4/16
+  - name: Nachthal
+    address: 0/0/18
+    state_address: 0/1/18
+    brightness_address: 0/3/18
+    brightness_state_address: 0/4/18
+  - name: Trap Zolder
+    address: 0/0/19
+    state_address: 0/1/19
+    brightness_address: 0/3/19
+    brightness_state_address: 0/4/19
+  - name: Dampkap
+    address: 0/0/20
+    state_address: 0/1/20
+  - name: Buiten Wasplaats
+    address: 1/0/0
+    state_address: 1/1/0
+  - name: Terras
+    address: 1/0/1
+    state_address: 1/1/1
+  - name: Inkom Led
+    address: 5/0/0
+    state_address: 5/1/0
+    brightness_address: 5/3/0
+    brightness_state_address: 5/4/0
+  - name: Dressing Led
+    address: 5/0/1
+    state_address: 5/1/1
+    brightness_address: 5/3/1
+    brightness_state_address: 5/4/1
+cover:
+  - name: Living Zij
+    move_long_address: 2/1/0
+    stop_address: 2/0/0
+    position_address: 2/2/0
+    position_state_address: 2/3/0
+  - name: Living Vooraan
+    move_long_address: 2/1/1
+    stop_address: 2/0/1
+    position_address: 2/2/1
+    position_state_address: 2/3/1
+  - name: Eetplaats Zij
+    move_long_address: 2/1/2
+    stop_address: 2/0/2
+    position_address: 2/2/2
+    position_state_address: 2/3/2
+  - name: Schuifraam
+    move_long_address: 2/1/4
+    stop_address: 2/0/4
+    position_address: 2/2/4
+    position_state_address: 2/3/4
+  - name: Keuken
+    move_long_address: 2/1/5
+    stop_address: 2/0/5
+    position_address: 2/2/5
+    position_state_address: 2/3/5
+  - name: Slaapkamer Straat Vooraan
+    move_long_address: 2/1/6
+    stop_address: 2/0/6
+    position_address: 2/2/6
+    position_state_address: 2/3/6
+  - name: Slaapkamer Straat Zij
+    move_long_address: 2/1/7
+    stop_address: 2/0/7
+    position_address: 2/2/7
+    position_state_address: 2/3/7
+  - name: Bureau Gang
+    move_long_address: 2/1/8
+    stop_address: 2/0/8
+    position_address: 2/2/8
+    position_state_address: 2/3/8
+  - name: Slaapkamer Tuin Zij
+    move_long_address: 2/1/10
+    stop_address: 2/0/10
+    position_address: 2/2/10
+    position_state_address: 2/3/10
+  - name: Slaapkamer Tuin achter
+    move_long_address: 2/1/11
+    stop_address: 2/0/11
+    position_address: 2/2/11
+    position_state_address: 2/3/11
+  - name: Badkamer
+    move_long_address: 2/1/12
+    stop_address: 2/0/12
+    position_address: 2/2/12
+    position_state_address: 2/3/12

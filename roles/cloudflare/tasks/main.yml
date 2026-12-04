@@ -53,6 +53,35 @@
     - record: 'mail'
       value: 'ghs.googlehosted.com'
       domain: frai.se
+    - record: 'dkim._domainkey'
+      value: 'dkim._domainkey.simplelogin.co.'
+      domain: frai.se
+      proxied: false
+    - record: 'dkim02._domainkey'
+      value: 'dkim02._domainkey.simplelogin.co.'
+      domain: frai.se
+      proxied: false
+    - record: 'dkim03._domainkey'
+      value: 'dkim03._domainkey.simplelogin.co.'
+      domain: frai.se
+      proxied: false
+    - record: 'protonmail._domainkey'
+      value: "protonmail.domainkey.dqlxi5w6ia5shtjgt3jcvayi74ui5ksqvdwmtyvivh23vzzcfssiq.domains.proton.ch."
+      domain: frai.se
+      proxied: false
+    - record: 'protonmail2._domainkey'
+      value: "protonmail2.domainkey.dqlxi5w6ia5shtjgt3jcvayi74ui5ksqvdwmtyvivh23vzzcfssiq.domains.proton.ch."
+      domain: frai.se
+      proxied: false
+    - record: 'protonmail3._domainkey'
+      value: "protonmail3.domainkey.dqlxi5w6ia5shtjgt3jcvayi74ui5ksqvdwmtyvivh23vzzcfssiq.domains.proton.ch."
+      domain: frai.se
+      proxied: false
+    - record: 'home'
+      value: 'b8f60adc0cd2.sn.mynetname.net'
+      domain: frai.se
+      proxied: false
+    # UNITIX.BE
     - record: 'calendar'
       value: 'ghs.googlehosted.com'
       domain: unitix.be
@@ -62,6 +91,30 @@
     - record: 'mail'
       value: 'ghs.googlehosted.com'
       domain: unitix.be
+    - record: 'protonmail._domainkey'
+      value: "protonmail.domainkey.dbgizzdy2hc7mxwlh3lzmctd2v7wkjtnox4ipo4jhqwjpew7rmdcq.domains.proton.ch."
+      domain: unitix.be
+      proxied: false
+    - record: 'protonmail2._domainkey'
+      value: "protonmail2.domainkey.dbgizzdy2hc7mxwlh3lzmctd2v7wkjtnox4ipo4jhqwjpew7rmdcq.domains.proton.ch."
+      domain: unitix.be
+      proxied: false
+    - record: 'protonmail3._domainkey'
+      value: "protonmail3.domainkey.dbgizzdy2hc7mxwlh3lzmctd2v7wkjtnox4ipo4jhqwjpew7rmdcq.domains.proton.ch."
+      domain: unitix.be
+      proxied: false
+    - record: 'dkim._domainkey'
+      value: 'dkim._domainkey.simplelogin.co.'
+      domain: unitix.be
+      proxied: false
+    - record: 'dkim02._domainkey'
+      value: 'dkim02._domainkey.simplelogin.co.'
+      domain: unitix.be
+      proxied: false
+    - record: 'dkim03._domainkey'
+      value: 'dkim03._domainkey.simplelogin.co.'
+      domain: unitix.be
+      proxied: false
 
 - name: Create TXT records
   community.general.cloudflare_dns:
@@ -73,38 +126,61 @@
     account_api_token: "{{ cloudflare_api_token }}"
     state: present
     solo: "{{ item.solo | default(omit) }}"
+  tags:
+    - txt
   with_items:
+    # FRAI.SE
     - record: '@'
-      value: '"v=spf1 include:_spf.google.com -all"'
+      value: '"v=spf1 include:simplelogin.co include:_spf.protonmail.ch include:_spf.google.com -all"'
       domain: frai.se
     - record: '@'
-      value: 'google-site-verification=oqKYMwGek5PSBAxJw6uvZKK9Zkc6mrx9fwwkfocDWpU'
+      value: '"google-site-verification=oqKYMwGek5PSBAxJw6uvZKK9Zkc6mrx9fwwkfocDWpU"'
+      domain: frai.se
+    - record: '@'
+      value: '"protonmail-verification=5abc102a1306c819904f68d4f84664c31900050f"'
+      domain: frai.se
+    - record: '@'
+      value: '"sl-verification=xeicfjngufeyqiqbdfehcqopndoifb"'
+      domain: frai.se
+    - record: _atproto  # for bluesky
+      value: '"did=did:plc:7zjubm25fs2chhzdpvf6bfa7"'
       domain: frai.se
     - record: '_dmarc'
       value: '"v=DMARC1; p=reject; rua=mailto:e699fa84d7b84b44bb0c453e1c3ebe00@dmarc-reports.cloudflare.net;"'
       solo: true
       domain: frai.se
     - record: 'google._domainkey'
-      value: "v=DKIM1; k=rsa; p=MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAiaS81r\
+      value: '"v=DKIM1; k=rsa; p=MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAiaS81r\
         Gr7+59D8EocCmoI9sZEAaggwqq9lOQ5jtqTD7Wc7iEPcxyb4uIJ6MNuS6yh9Wip/uzdGc0toPr\
         H9grzGTeBFJlvCPc3NGffCV1WAW80NzoqToD+NU7/PjS0Nb/G+B5Bn1ksaRcX8grMZ0EIyk+c5\
         tqf+n/sKdmUcA6ebPbZDePdxUEtw/+Q98tS1kguxyZdBNKRHrNTezsNsMEziLEJKz5EAWCwU5l\
         bpWXXXLh6l0uCAPxXOFch0ONVQY8+CRYUz8qtV1o7RjGW40lh3R3L36xVy8Ys113wgDCEmZJJ5\
-        y5rm5FNHW802GjibaAaWc66zwJLSbaxATnTv0KiwIDAQAB"
+        y5rm5FNHW802GjibaAaWc66zwJLSbaxATnTv0KiwIDAQAB"'
       solo: true
       domain: frai.se
+     # UNITIX.BE
     - record: '@'
-      value: '"v=spf1 include:_spf.google.com -all"'
+      value: '"v=spf1 include:simplelogin.co include:_spf.protonmail.ch include:_spf.google.com -all"'
+      domain: unitix.be
+    - record: '@'
+      value: '"protonmail-verification=273790435203fc39a4be2eb88b3c42f4de068b83"'
+      domain: unitix.be
+    - record: '@'
+      value: '"sl-verification=ewsntlautdymxzsvjkyeveckcsvpwv"'
       domain: unitix.be
     - record: '_dmarc'
       value: '"v=DMARC1; p=reject; rua=mailto:b61ffcaac5d044d2ad7ed20c29d21822@dmarc-reports.cloudflare.net;"'
       domain: unitix.be
       solo: true
     - record: 'google._domainkey'
-      value: "v=DKIM1; k=rsa; p=MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAm5XFJf6lwuOoYQw/Bizn1dbAohBdWCEbmiG5kLy448\
+      value: '"v=DKIM1; k=rsa; p=MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAm5XFJf6lwuOoYQw/Bizn1dbAohBdWCEbmiG5kLy448\
         /GVKSF/9mnSg1qLCHNHaAde7ty/pqSTHxhrlSA25NyHWE5f1HvF2EJbOHXivLmnuH9PR/XQS3opJ+NnNkuVl8Cy/glNQ0kfj2DPJtw6Jp8uPvw\
         Ja18cSy3KatNtDviyTEJ9SD7VWuxCW9ggMsq2ksv/gZETB0QCMiB6lHP/V8KjDzD9m5kzn745v39Zv+W4l3GmL3MctpS7DvROgYUT9hny7DP7f\
-        Xou79cuoddANzQvm+ppa7BDmIvbFolmMPoZTEpdbkh6yR69jfVB7PwrFYoNui9Ypmg0ydAfVpvl3ZYQwIDAQAB"
+        Xou79cuoddANzQvm+ppa7BDmIvbFolmMPoZTEpdbkh6yR69jfVB7PwrFYoNui9Ypmg0ydAfVpvl3ZYQwIDAQAB"'
+      domain: unitix.be
+      solo: true
+    - record: 'default._bimi'
+      value: '"v=BIMI1; l=https://unitix.be/wp-content/uploads/bimi/UnitixBimi.svg;"'
       domain: unitix.be
       solo: true
 
@@ -118,33 +194,15 @@
     account_api_token: "{{ cloudflare_api_token }}"
     state: present
   with_items:
-    - priority: 1
-      value: 'aspmx.l.google.com'
+    - priority: 10
+      value: 'mx1.simplelogin.co.'
       domain: frai.se
-    - priority: 5
-      value: 'alt1.aspmx.l.google.com'
-      domain: frai.se
-    - priority: 5
-      value: 'alt2.aspmx.l.google.com'
+    - priority: 20
+      value: 'mx2.simplelogin.co.'
       domain: frai.se
     - priority: 10
-      value: 'alt3.aspmx.l.google.com'
-      domain: frai.se
-    - priority: 10
-      value: 'alt4.aspmx.l.google.com'
-      domain: frai.se
-    - priority: 1
-      value: 'aspmx.l.google.com'
+      value: 'mx1.simplelogin.co.'
       domain: unitix.be
-    - priority: 5
-      value: 'alt1.aspmx.l.google.com'
-      domain: unitix.be
-    - priority: 5
-      value: 'alt2.aspmx.l.google.com'
-      domain: unitix.be
-    - priority: 10
-      value: 'alt3.aspmx.l.google.com'
-      domain: unitix.be
-    - priority: 10
-      value: 'alt4.aspmx.l.google.com'
+    - priority: 20
+      value: 'mx2.simplelogin.co.'
       domain: unitix.be
