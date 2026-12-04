@@ -1,0 +1,22 @@
+---
+- name: Cleanup isolated ImmichFrame dependencies
+  hosts: all
+  gather_facts: false
+  tasks:
+    - name: Remove ImmichFrame test containers
+      community.docker.docker_container:
+        name: "{{ item }}"
+        state: absent
+      loop:
+        - molecule-immichframe
+        - molecule-immichframe-api
+
+    - name: Remove ImmichFrame test configuration
+      ansible.builtin.file:
+        path: /tmp/molecule-immichframe-config/immichframe
+        state: absent
+
+    - name: Remove ImmichFrame test network
+      community.docker.docker_network:
+        name: molecule-immichframe
+        state: absent
