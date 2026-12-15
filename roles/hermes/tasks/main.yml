@@ -13,6 +13,18 @@
   ansible.builtin.import_tasks: storage.yml
   tags: hermes_storage
 
+- name: Deploy the Grafana MCP sidecar
+  ansible.builtin.import_tasks: grafana_mcp.yml
+  tags: hermes_container
+
+- name: Deploy the NetBox MCP sidecar
+  ansible.builtin.import_tasks: netbox_mcp.yml
+  tags: hermes_container
+
+- name: Configure Hermes before starting the gateway
+  ansible.builtin.import_tasks: configuration.yml
+  tags: hermes_container
+
 - name: Configure Hermes container
   ansible.builtin.import_tasks: container.yml
   tags: hermes_container

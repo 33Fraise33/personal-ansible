@@ -1,0 +1,50 @@
+---
+- name: Validate Grafana MCP credentials
+  ansible.builtin.assert:
+    that:
+      - hermes_grafana_mcp_service_account_token | default('') | trim | length > 0
+      - hermes_grafana_mcp_client_token | default('') is regex('[A-Za-z0-9_-]{32,}', match_type='fullmatch')
+      - hermes_grafana_mcp_url is match('^https://')
+    fail_msg: Set an HTTPS Grafana URL, a Grafana Viewer service account token, and a separate MCP client token of at least 32 characters.
+  when: hermes_grafana_mcp_enabled
+
+- name: Start the Grafana MCP sidecar
+  community.docker.docker_container:
+    name: "{{ hermes_grafana_mcp_container_name }}"
+    image: grafana/mcp-grafana:latest
+    command_handling: correct
+    command:
+      - --transport=streamable-http
+      - --address=0.0.0.0:8000
+      - --allowed-hosts=grafana-mcp:8000
+      - --disable-write
+      - --enabled-tools=search,datasource,prometheus,loki,dashboard,alerting
+      - --usage-stats=disabled
+    env:
+      GRAFANA_URL: "{{ hermes_grafana_mcp_url }}"
+      GRAFANA_ORG_ID: "{{ hermes_grafana_mcp_org_id | string }}"
+      GRAFANA_SERVICE_ACCOUNT_TOKEN: "{{ hermes_grafana_mcp_service_account_token }}"
+      MCP_GRAFANA_SERVER_TOKEN: "{{ hermes_grafana_mcp_client_token }}"
+      GRAFANA_EXTRA_HEADERS: >-
+        {{ {'X-Authelia-Bypass': authelia_bypass_header} | to_json
+           if hermes_grafana_mcp_url == 'https://grafana.unitix.be' else omit }}
+    networks:
+      - name: "{{ hermes_network }}"
+        aliases: [grafana-mcp]
+    labels:
+      traefik.enable: "false"
+    log_driver: json-file
+    log_options:
+      max-size: 10m
+      max-file: "3"
+    state: started
+    restart_policy: unless-stopped
+    pull: true
+  when: hermes_grafana_mcp_enabled
+  no_log: true
+
+- name: Remove the Grafana MCP sidecar when disabled
+  community.docker.docker_container:
+    name: "{{ hermes_grafana_mcp_container_name }}"
+    state: absent
+  when: not hermes_grafana_mcp_enabled

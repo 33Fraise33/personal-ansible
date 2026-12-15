@@ -2,8 +2,9 @@
 
 Deploys the official stable Docker image as an always-on Matrix gateway. It
 uses `https://matrix.frai.se` and `@hermes:frai.se`; Matrix E2EE is required.
-Hermes uses the `aiagents` Docker bridge. The dashboard listens on TCP 9119
-inside the container, without a published host port; the API server is disabled.
+Hermes uses the `aiagents` Docker bridge. The gateway's Webapp listens on TCP 9119
+inside the container, without a published host port. Traefik routes only the
+Webapp; the separate OpenAI-compatible API has no published port.
 The Docker health
 check only verifies the CLI starts: it does not establish gateway readiness,
 Matrix connectivity, encryption, or a working model provider.
@@ -16,7 +17,7 @@ The role needs Docker and `docker.dir.config` on the target; `hermes_data_path`
 can override the data location. The 4 GiB memory limit is shared by Hermes and
 commands it runs.
 
-The dashboard uses Authelia OIDC with a public PKCE client (no client secret).
+The Webapp uses Authelia OIDC with a public PKCE client (no client secret).
 Set `authelia_hermes_allowed_user` to the exact Authelia username before
 deploying Authelia; its Hermes policy denies everyone when the variable is
 unset. Only this user may authorize, with two-factor authentication.
@@ -38,21 +39,33 @@ to `80` on the host. This allows all unprivileged local processes, not just
 Traefik, to bind ports 80 and above, including IPv4 and IPv6 port 443.
 
 Access `https://hermes.frai.se` over the VPN. The DCO Traefik router restricts
-dashboard access to management networks; the local router allows RFC1918 and
+Webapp access to management networks; the local router allows RFC1918 and
 AS211184 sources when `traefik_internal_default` is enabled. The bridge backend uses unencrypted HTTP and
-must not be exposed to untrusted bridge peers. The dashboard listens on IPv4;
+must not be exposed to untrusted bridge peers. The Webapp listens on IPv4;
 Traefik supports IPv6 clients.
 
 The initial configuration trusts the `aiagents` bridge's IPv4 and IPv6 gateway
 addresses for forwarded headers. Verify the source address Hermes actually sees
-when host-networked Traefik connects. Existing installations keep their
-configuration: add the configured addresses to `dashboard.trusted_proxies`
-before running the updated role, or it
-will fail rather than replace interactive settings. Apply DNS, Authelia,
-firewall and Traefik configuration before starting the new dashboard and test
-the complete OIDC redirect and management-only access from both allowed and denied
-networks. The username restriction is essential: dashboard users have full
-agent control.
+when host-networked Traefik connects. For existing installations, ensure
+`dashboard.trusted_proxies` includes the configured addresses before deploying.
+The Webapp still reads that key and the `HERMES_DASHBOARD_OIDC_*` environment
+variables. Apply DNS, Authelia, firewall and Traefik configuration before
+starting the Webapp. The username restriction is essential: Webapp users have
+full agent control.
+
+## Upgrading from the Web Dashboard
+
+Run the updated Hermes playbook to move the existing HTTPS address to the
+gateway Webapp. Ansible merges the listener settings into the existing
+`config.yaml`, keeps a backup when the file changes, and recreates the
+container without the standalone dashboard. Avoid changing settings in Hermes
+during the upgrade. The persisted data and the Authelia client and callback
+stay in place. The Webapp is the Hermes Desktop workspace in the browser;
+legacy dashboard admin pages are no longer served.
+
+After deployment, run `docker exec -u hermes hermes hermes webapp --status` on
+the host. Sign in again at `https://hermes.frai.se`, verify management-only
+access from allowed and denied networks, and send a test message over Matrix.
 
 ## First use
 
@@ -107,5 +120,58 @@ upstream Matrix guide. Use a local filesystem suitable for SQLite WAL. Image
 updates are external Docker image replacements, not `hermes update`.
 
 Future work: isolated execution sandbox, tested backups, and monitoring. Do not
-expose the dashboard or API beyond the management network without additional
+expose the Webapp or API beyond the management network without additional
 access controls and TLS.
+
+## Grafana MCP
+
+Set `hermes_grafana_mcp_enabled: true` and provide these two secrets through
+inventory Vault variables:
+
+- `hermes_grafana_mcp_service_account_token`: a Grafana service account token
+  with the Viewer role and access to the required datasources.
+- `hermes_grafana_mcp_client_token`: a separate token for Hermes to authenticate
+  to the sidecar (generate with `openssl rand -hex 32`).
+
+The role runs `hermes-grafana-mcp` on the same Docker bridge as Hermes, with
+the network alias `grafana-mcp`, and configures the `grafana_sidecar` MCP entry
+in Hermes. No host port or Traefik route is created. The sidecar exposes
+read-only dashboard, alerting, Prometheus, and Loki tools. The Grafana service
+account token is only passed to the sidecar.
+
+The default upstream is `https://grafana.unitix.be`, using its existing
+`X-Authelia-Bypass` route and the vaulted `authelia_bypass_header`. To use
+another Grafana instance, set `hermes_grafana_mcp_url` to its HTTPS base URL;
+the role does not send the Authelia bypass header to other URLs.
+The sidecar targets Grafana organization `1` by default; override it with
+`hermes_grafana_mcp_org_id` when the service account belongs to another org.
+
+After deployment, run `docker exec -u hermes hermes hermes mcp test grafana_sidecar`
+to check tool discovery, then try a read-only Grafana query in a new Hermes
+session. Set `hermes_grafana_mcp_enabled: false` to remove the sidecar and disable
+the managed entry.
+
+## NetBox MCP
+
+Set `hermes_netbox_mcp_enabled: true` and provide two Vault variables:
+
+- `hermes_netbox_mcp_api_token`: a read-only NetBox API token scoped to the
+  objects Hermes should be able to read.
+- `hermes_netbox_mcp_client_token`: a separate token for Hermes to authenticate
+  to the sidecar (generate with `openssl rand -hex 32`).
+
+The role runs `hermes-netbox-mcp` with the network alias `netbox-mcp` on
+Hermes's Docker bridge, without a published port or Traefik route. It adds
+`netbox_sidecar` to Hermes automatically. Only the sidecar gets the NetBox API
+token and outbound proxy headers.
+
+The default upstream is `https://netbox.unitix.be`. The role uses the NetBox MCP
+v1.6 `NETBOX_EXTRA_HEADERS` setting to send the vaulted `authelia_bypass_header`
+as `X-Authelia-Bypass` to that upstream. To use a different instance, set
+`hermes_netbox_mcp_url` to its HTTPS base URL and, if needed, set
+`hermes_netbox_mcp_extra_headers` to a mapping of its required headers.
+The Authelia header is omitted by default for other upstreams.
+
+After deployment, run `docker exec -u hermes hermes hermes mcp test netbox_sidecar`
+to check tool discovery. Set `hermes_netbox_mcp_enabled: false` to remove the
+sidecar and disable the managed entry.
