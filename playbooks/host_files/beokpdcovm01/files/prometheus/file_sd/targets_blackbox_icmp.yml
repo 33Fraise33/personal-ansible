@@ -17,6 +17,15 @@
 - labels:
     tenant: "Personal"
     site: "Cloud"
+    node_name: "PUB - DNS4EU"
+  targets:
+    - 86.54.11.1
+    - 86.54.11.201
+    - 2a13:1001::86:54:11:1
+    - 2a13:1001::86:54:11:201
+- labels:
+    tenant: "Personal"
+    site: "Cloud"
     node_name: "PUB - Discord"
   targets:
     - discord.com
