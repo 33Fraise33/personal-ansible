@@ -22,5 +22,6 @@
     mode: "0644"
   loop:
     - configuration.yaml
+    - secrets.yaml
     - service_account.json
   notify: Restart homeassistant

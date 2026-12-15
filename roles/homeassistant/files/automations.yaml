@@ -108,50 +108,6 @@
           entity_id: cover.garage_door
         action: cover.open_cover
   mode: single
-- id: '1686683677480'
-  alias: 'NFC: Toggle Garage'
-  description: ''
-  trigger:
-  - platform: tag
-    tag_id: b4bca8cf-e3a4-46b6-8a3c-8b2eedbda5e1
-  condition: []
-  action:
-  - service: cover.toggle
-    data: {}
-    target:
-      entity_id: cover.garage_door
-  mode: single
-- id: '1689091034422'
-  alias: 'NFC: light outside'
-  description: ''
-  trigger:
-  - platform: tag
-    tag_id: 66c4f8be-a681-4913-b2a9-6cc87cb77582
-  condition: []
-  action:
-  - type: toggle
-    device_id: 5a7e24120c207c869bb3bf761cb438df
-    entity_id: b87e6e421ad0896f5896243b85567a30
-    domain: switch
-  mode: single
-- id: '1691999617422'
-  alias: 'Notification: Doorbell Ring'
-  description: Phone push doorbell
-  trigger:
-  - platform: state
-    entity_id:
-    - binary_sensor.cam02_doorbell_doorbell
-    to: 'on'
-  action:
-  - service: notify.mobile_app_pixel_6
-    data:
-      title: Doorbell
-      message: check unifi
-      data:
-        ttl: 0
-        priority: high
-        channel: alarm_stream
-  mode: single
 - id: '1693896260197'
   alias: 'PIR: Light Garage'
   description: ''
@@ -247,22 +203,6 @@
     device_id: 5a7e24120c207c869bb3bf761cb438df
     entity_id: b87e6e421ad0896f5896243b85567a30
     domain: switch
-  mode: single
-- id: '1744783651686'
-  alias: 'Automation: Speaker Sync'
-  triggers:
-  - entity_id:
-    - media_player.kitchen_1
-    attribute: volume_level
-    trigger: state
-  actions:
-  - data_template:
-      entity_id: '{% set changed_entity = trigger.entity_id %} {% set entities = [''media_player.kitchen_2'']
-        %} {{ entities | reject(''equalto'', changed_entity) | list }}
-
-        '
-      volume_level: '{{ state_attr(trigger.entity_id, ''volume_level'') }}'
-    action: media_player.volume_set
   mode: single
 - id: '1765702822999'
   alias: Fingerprint
@@ -363,4 +303,130 @@
       message: Check de brievenbus
       title: Post!
     action: notify.notify
+  mode: single
+- id: '1797155678276'
+  alias: KNX - All off
+  description: ''
+  triggers:
+  - trigger: knx.telegram
+    options:
+      destination:
+      - 8/0/0
+      group_value_read: false
+      group_value_response: false
+      outgoing: false
+  conditions: []
+  actions:
+  - action: media_player.media_stop
+    metadata: {}
+    target:
+      area_id:
+      - b3a8420b41d54c4e9c7ea23f2bf90c0b
+      - bathroom
+    data: {}
+  - action: switch.turn_off
+    metadata: {}
+    target:
+      device_id: 1d79eaffcd72b56faab4de64d57ea764
+    data: {}
+  - action: media_player.turn_off
+    metadata: {}
+    target:
+      area_id: 6b813cef1ce8405d9b50228bae019c10
+    data: {}
+  - action: light.turn_off
+    metadata: {}
+    target:
+      device_id:
+      - fe2a105bf8e914ee952de757901ee01f
+      - 5a7e24120c207c869bb3bf761cb438df
+      - fc0ccf3780e821bbae16cdb570b91f99
+    data: {}
+  - action: climate.turn_off
+    metadata: {}
+    target:
+      floor_id:
+      - ground_floor
+      - upper_floors
+      - outside
+    data: {}
+  mode: single
+- id: '1797364615695'
+  alias: 'P3C: Send finished print to n8n'
+  description: Send print details, model preview, and an illuminated finished-print
+    photo.
+  triggers:
+  - trigger: event
+    event_type: bambu_lab_event
+    event_data:
+      device_id: 93f2fd7f7562664f61d9622320ae65b4
+      type: event_print_finished
+  actions:
+  - variables:
+      stamp: '{{ now().strftime(''%Y%m%d-%H%M%S-%f'') }}'
+      job: '{{ states(''sensor.server_room_bambu_unitix_task_name'') }}'
+      hours: '{{ states(''sensor.server_room_bambu_unitix_print_elapsed_time'') |
+        float(none) }}'
+      grams: '{{ states(''sensor.server_room_bambu_unitix_print_weight'') | float(0)
+        }}'
+      meters: '{{ states(''sensor.server_room_bambu_unitix_print_length'') | float(0)
+        }}'
+      filament_type: '{{ state_attr(''sensor.server_room_bambu_unitix_active_tray'',
+        ''type'') }}'
+      layers: '{{ states(''sensor.server_room_bambu_unitix_total_layer_count'') |
+        int(none) }}'
+      nozzle_mm: '{{ states(''sensor.server_room_bambu_unitix_nozzle_size'') | float(none)
+        }}'
+      printer_name: '{% set name = device_attr(''sensor.server_room_bambu_unitix_printer_name'',
+        ''name_by_user'') %} {{ ''Bambu - Unitix'' if not name or name == ''Bambu-Unitix''
+        else name }}'
+      light_was_off: '{{ is_state(''light.server_room_bambu_unitix_chamber_light'',
+        ''off'') }}'
+      preview_available: '{{ has_value(''image.server_room_bambu_unitix_cover_image'')
+        }}'
+  - if: '{{ light_was_off }}'
+    then:
+    - action: light.turn_on
+      continue_on_error: true
+      target:
+        entity_id: light.server_room_bambu_unitix_chamber_light
+    - delay:
+        seconds: 2
+  - action: camera.snapshot
+    continue_on_error: true
+    target:
+      entity_id: camera.server_room_bambu_unitix_camera
+    data:
+      filename: /media/unitix-photo-{{ stamp }}.jpg
+  - if: '{{ light_was_off }}'
+    then:
+    - action: light.turn_off
+      continue_on_error: true
+      target:
+        entity_id: light.server_room_bambu_unitix_chamber_light
+  - if: '{{ preview_available }}'
+    then:
+    - action: image.snapshot
+      continue_on_error: true
+      target:
+        entity_id: image.server_room_bambu_unitix_cover_image
+      data:
+        filename: /media/unitix-model-{{ stamp }}.png
+  - action: rest_command.unitix_print_finished
+    data:
+      body: "{{ {\n  'source': 'home_assistant',\n  'event': 'print_finished',\n  'printer_name':
+        printer_name,\n  'job': job if job not in ['unknown', 'unavailable', ''] else
+        none,\n  'duration_seconds': ((hours * 3600) | round(0) | int) if hours is
+        number else none,\n  'filament_type': filament_type or none,\n  'filament_grams':
+        grams if grams > 0 else none,\n  'filament_meters': meters if meters > 0 else
+        none,\n  'total_layers': layers if layers is number and layers > 0 else none,\n
+        \ 'nozzle_size_mm': nozzle_mm if nozzle_mm is number and nozzle_mm > 0 else
+        none,\n  'finished_photo_path': '/media/local/unitix-photo-' ~ stamp ~ '.jpg',\n
+        \ 'model_view_path': ('/media/local/unitix-model-' ~ stamp ~ '.png') if preview_available
+        else none\n} | to_json }}"
+    response_variable: result
+  - if: '{{ result.status < 200 or result.status >= 300 }}'
+    then:
+    - stop: n8n did not accept the P3C print-finished event.
+      error: true
   mode: single
