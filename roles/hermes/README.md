@@ -2,8 +2,9 @@
 
 Deploys the official stable Docker image as an always-on Matrix gateway. It
 uses `https://matrix.frai.se` and `@hermes:frai.se`; Matrix E2EE is required.
-Hermes uses the `aiagents` Docker bridge. The dashboard listens on TCP 9119
-inside the container, without a published host port; the API server is disabled.
+Hermes uses the `aiagents` Docker bridge. The gateway's Webapp listens on TCP 9119
+inside the container, without a published host port. Traefik routes only the
+Webapp; the separate OpenAI-compatible API has no published port.
 The Docker health
 check only verifies the CLI starts: it does not establish gateway readiness,
 Matrix connectivity, encryption, or a working model provider.
@@ -16,7 +17,7 @@ The role needs Docker and `docker.dir.config` on the target; `hermes_data_path`
 can override the data location. The 4 GiB memory limit is shared by Hermes and
 commands it runs.
 
-The dashboard uses Authelia OIDC with a public PKCE client (no client secret).
+The Webapp uses Authelia OIDC with a public PKCE client (no client secret).
 Set `authelia_hermes_allowed_user` to the exact Authelia username before
 deploying Authelia; its Hermes policy denies everyone when the variable is
 unset. Only this user may authorize, with two-factor authentication.
@@ -38,21 +39,33 @@ to `80` on the host. This allows all unprivileged local processes, not just
 Traefik, to bind ports 80 and above, including IPv4 and IPv6 port 443.
 
 Access `https://hermes.frai.se` over the VPN. The DCO Traefik router restricts
-dashboard access to management networks; the local router allows RFC1918 and
+Webapp access to management networks; the local router allows RFC1918 and
 AS211184 sources when `traefik_internal_default` is enabled. The bridge backend uses unencrypted HTTP and
-must not be exposed to untrusted bridge peers. The dashboard listens on IPv4;
+must not be exposed to untrusted bridge peers. The Webapp listens on IPv4;
 Traefik supports IPv6 clients.
 
 The initial configuration trusts the `aiagents` bridge's IPv4 and IPv6 gateway
 addresses for forwarded headers. Verify the source address Hermes actually sees
-when host-networked Traefik connects. Existing installations keep their
-configuration: add the configured addresses to `dashboard.trusted_proxies`
-before running the updated role, or it
-will fail rather than replace interactive settings. Apply DNS, Authelia,
-firewall and Traefik configuration before starting the new dashboard and test
-the complete OIDC redirect and management-only access from both allowed and denied
-networks. The username restriction is essential: dashboard users have full
-agent control.
+when host-networked Traefik connects. For existing installations, ensure
+`dashboard.trusted_proxies` includes the configured addresses before deploying.
+The Webapp still reads that key and the `HERMES_DASHBOARD_OIDC_*` environment
+variables. Apply DNS, Authelia, firewall and Traefik configuration before
+starting the Webapp. The username restriction is essential: Webapp users have
+full agent control.
+
+## Upgrading from the Web Dashboard
+
+Run the updated Hermes playbook to move the existing HTTPS address to the
+gateway Webapp. Ansible merges the listener settings into the existing
+`config.yaml`, keeps a backup when the file changes, and recreates the
+container without the standalone dashboard. Avoid changing settings in Hermes
+during the upgrade. The persisted data and the Authelia client and callback
+stay in place. The Webapp is the Hermes Desktop workspace in the browser;
+legacy dashboard admin pages are no longer served.
+
+After deployment, run `docker exec -u hermes hermes hermes webapp --status` on
+the host. Sign in again at `https://hermes.frai.se`, verify management-only
+access from allowed and denied networks, and send a test message over Matrix.
 
 ## First use
 
@@ -107,5 +120,5 @@ upstream Matrix guide. Use a local filesystem suitable for SQLite WAL. Image
 updates are external Docker image replacements, not `hermes update`.
 
 Future work: isolated execution sandbox, tested backups, and monitoring. Do not
-expose the dashboard or API beyond the management network without additional
+expose the Webapp or API beyond the management network without additional
 access controls and TLS.

@@ -14,6 +14,11 @@
         ip: 10.10.48.125
     hermes_matrix_allowed_users:
       - "@molecule:example.test"
+    expected_webapp:
+      enabled: true
+      host: 0.0.0.0
+      port: 9119
+      public_url: https://hermes.frai.se
   tasks:
     - name: Gather service user information
       ansible.builtin.getent:
@@ -38,6 +43,7 @@
           - "'molecule-hermes-network' in hermes_container.container.NetworkSettings.Networks"
           - hermes_container.container.Config.Labels['traefik.docker.network'] == 'molecule-hermes-network'
           - hermes_container.container.Config.Labels['traefik.http.routers.hermes.middlewares'] == 'management-only@file'
+          - hermes_container.container.Config.Labels['traefik.http.services.hermes.loadbalancer.server.port'] == '9119'
           - hermes_container.container.Mounts | length == 1
           - hermes_container.container.Mounts[0].Destination == '/opt/data'
           - hermes_container.container.Mounts[0].Source == '/var/lib/molecule-hermes/data'
@@ -50,9 +56,40 @@
           - "'MATRIX_E2EE_MODE=required' in hermes_container.container.Config.Env"
           - "'GATEWAY_ALLOW_ALL_USERS=false' in hermes_container.container.Config.Env"
           - "'API_SERVER_ENABLED=false' in hermes_container.container.Config.Env"
-          - "'HERMES_DASHBOARD=1' in hermes_container.container.Config.Env"
-          - "'HERMES_DASHBOARD_HOST=0.0.0.0' in hermes_container.container.Config.Env"
+          - hermes_container.container.Config.Env | select('match', '(?i)^HERMES_DASHBOARD=(1|true|yes)$') | list | length == 0
+          - "'HERMES_DASHBOARD_OIDC_ISSUER=https://auth.frai.se' in hermes_container.container.Config.Env"
           - "'HERMES_DASHBOARD_OIDC_CLIENT_ID=hermes-dashboard' in hermes_container.container.Config.Env"
+
+    - name: Verify the Webapp listens on the Docker bridge and requires OIDC
+      community.docker.docker_container_exec:
+        container: molecule-hermes
+        user: hermes
+        argv:
+          - python3
+          - -c
+          - |
+            import http.client
+            import json
+            import sys
+
+            connection = http.client.HTTPConnection(sys.argv[1], 9119, timeout=5)
+            headers = {'Host': 'hermes.frai.se'}
+            connection.request('GET', '/api/status', headers=headers)
+            response = connection.getresponse()
+            assert response.status == 200, response.status
+            status = json.load(response)
+            assert status['auth_required'] is True, status
+            assert status['auth_providers'] == ['self-hosted'], status
+            connection.request('GET', '/api/sessions', headers=headers)
+            response = connection.getresponse()
+            assert response.status == 401, response.status
+          - "{{ hermes_container.container.NetworkSettings.Networks['molecule-hermes-network'].IPAddress }}"
+      register: hermes_webapp_probe
+      failed_when: hermes_webapp_probe.rc | default(1) != 0
+      until: hermes_webapp_probe is succeeded
+      retries: 12
+      delay: 5
+      changed_when: false
 
     - name: Verify CLI runs unprivileged and Matrix encryption dependencies load
       community.docker.docker_container_exec:
@@ -88,17 +125,26 @@
         src: /var/lib/molecule-hermes/data/config.yaml
       register: hermes_seed
 
-    - name: Assert initial safety settings
+    - name: Assert initial safety and Webapp settings
       ansible.builtin.assert:
         that:
           - (hermes_seed.content | b64decode | from_yaml).approvals.mode == 'manual'
           - (hermes_seed.content | b64decode | from_yaml).approvals.unattended_mode == 'deny'
           - (hermes_seed.content | b64decode | from_yaml).dashboard.trusted_proxies == hermes_trusted_proxies
+          - (hermes_seed.content | b64decode | from_yaml).webapp == expected_webapp
 
-    - name: Simulate an interactive model selection
-      ansible.builtin.lineinfile:
-        path: /var/lib/molecule-hermes/data/config.yaml
-        line: 'model: molecule-test-model'
+    - name: Simulate a pre-migration configuration with an interactive model selection
+      ansible.builtin.copy:
+        content: "{{ hermes_legacy_config | to_nice_yaml(indent=2) }}"
+        dest: /var/lib/molecule-hermes/data/config.yaml
+        owner: hermes
+        group: hermes
+        mode: "0600"
+      vars:
+        hermes_legacy_config: >-
+          {{ hermes_seed.content | b64decode | from_yaml
+             | dict2items | rejectattr('key', 'eq', 'webapp') | items2dict
+             | combine({'model': 'molecule-test-model'}) }}
 
     - name: Reapply role after interactive configuration
       ansible.builtin.include_role:
@@ -109,7 +155,9 @@
         src: /var/lib/molecule-hermes/data/config.yaml
       register: hermes_updated_config
 
-    - name: Assert interactive changes are preserved
+    - name: Assert the Webapp was enabled without replacing the interactive configuration
       ansible.builtin.assert:
         that:
           - (hermes_updated_config.content | b64decode | from_yaml).model == 'molecule-test-model'
+          - (hermes_updated_config.content | b64decode | from_yaml).dashboard.trusted_proxies == hermes_trusted_proxies
+          - (hermes_updated_config.content | b64decode | from_yaml).webapp == expected_webapp

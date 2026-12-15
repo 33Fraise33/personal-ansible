@@ -20,9 +20,6 @@
       GATEWAY_ALLOW_ALL_USERS: "false"
       MATRIX_ALLOW_ALL_USERS: "false"
       API_SERVER_ENABLED: "false"
-      HERMES_DASHBOARD: "1"
-      HERMES_DASHBOARD_HOST: 0.0.0.0
-      HERMES_DASHBOARD_PUBLIC_URL: https://hermes.frai.se
       HERMES_DASHBOARD_OIDC_ISSUER: https://auth.frai.se
       HERMES_DASHBOARD_OIDC_CLIENT_ID: hermes-dashboard
     networks:
@@ -35,7 +32,7 @@
       traefik.http.routers.hermes.tls: "true"
       traefik.http.routers.hermes.tls.certresolver: le
       traefik.http.routers.hermes.middlewares: management-only@file
-      traefik.http.services.hermes.loadbalancer.server.port: "9119"
+      traefik.http.services.hermes.loadbalancer.server.port: "{{ hermes_webapp.port | string }}"
     volumes:
       - "{{ hermes_data_path }}:/opt/data"
     memory: 4g
@@ -51,6 +48,7 @@
       start_period: 120s
     state: healthy
     healthy_wait_timeout: 240
+    restart: "{{ hermes_webapp_config_update is changed }}"
     restart_policy: unless-stopped
     pull: true
   no_log: true

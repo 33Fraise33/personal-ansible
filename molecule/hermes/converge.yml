@@ -39,4 +39,12 @@
     - name: Check startup logs for warnings and failures
       ansible.builtin.assert:
         that:
-          - hermes_logs.stdout is not regex('(?i)(^|[^a-z])(warn(ing)?|error|critical|traceback)([^a-z]|$)')
+          - unexpected_hermes_logs | length == 0
+        fail_msg: "{{ unexpected_hermes_logs }}"
+      vars:
+        # Hermes cannot see the single-user authorization policy enforced by Authelia.
+        unexpected_hermes_logs: >-
+          {{ hermes_logs.stdout_lines
+             | select('search', '(?i)(^|[^a-z])(warn(ing)?|error|critical|traceback)([^a-z]|$)')
+             | reject('search', 'Dashboard sign-in through self-hosted can admit more than one account[.]')
+             | list }}
