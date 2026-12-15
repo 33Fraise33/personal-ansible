@@ -13,8 +13,8 @@
     networks:
       - name: "{{ tubes_network }}"
     dns_servers:
-      - 1.1.1.1
-      - "2606:4700:4700::1111"
+      - "86.54.11.1"
+      - "2a13:1001::86:54:11:201"
     volumes:
       - "{{ tubes_data_path }}:/data"
     labels:
