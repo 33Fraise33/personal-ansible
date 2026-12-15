@@ -111,8 +111,6 @@
       line: "REMOTE_AUTH_ENABLED=True"
     - regexp: "^REMOTE_AUTH_USER_EMAIL="
       line: "REMOTE_AUTH_USER_EMAIL=HTTP_REMOTE_EMAIL"
-    - regexp: "^DB_CONN_MAX_AGE="
-      line: "DB_CONN_MAX_AGE=0"
 
 - name: Copy docker-compose.override template
   ansible.builtin.template:

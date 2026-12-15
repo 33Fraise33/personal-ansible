@@ -1,6 +1,6 @@
 ---
 netbox:
-  docker_version: 5.1.1  # netbox docker release
+  docker_version: 5.1.2  # netbox docker release
   version: v4.7  # netbox release vx.x.x. or latest
   secret_key: !vault |
     $ANSIBLE_VAULT;1.1;AES256
