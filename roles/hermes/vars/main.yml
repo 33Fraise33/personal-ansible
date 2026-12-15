@@ -9,3 +9,8 @@ hermes_grafana_mcp_client:
   url: http://grafana-mcp:8000/mcp
   headers:
     Authorization: "Bearer ${HERMES_GRAFANA_MCP_TOKEN}"
+
+hermes_netbox_mcp_client:
+  url: http://netbox-mcp:8000/mcp
+  headers:
+    Authorization: "Bearer ${HERMES_NETBOX_MCP_TOKEN}"

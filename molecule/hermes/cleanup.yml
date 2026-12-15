@@ -8,10 +8,13 @@
         name: molecule-hermes
         state: absent
 
-    - name: Remove Grafana MCP test container
+    - name: Remove MCP sidecar test containers
       community.docker.docker_container:
-        name: "{{ hermes_grafana_mcp_container_name }}"
+        name: "{{ item }}"
         state: absent
+      loop:
+        - "{{ hermes_grafana_mcp_container_name }}"
+        - "{{ hermes_netbox_mcp_container_name }}"
 
     - name: Remove Hermes test data
       ansible.builtin.file:

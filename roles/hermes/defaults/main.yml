@@ -9,3 +9,9 @@ hermes_grafana_mcp_enabled: false
 hermes_grafana_mcp_container_name: hermes-grafana-mcp
 hermes_grafana_mcp_url: https://grafana.unitix.be
 hermes_grafana_mcp_org_id: 1
+hermes_netbox_mcp_enabled: false
+hermes_netbox_mcp_container_name: hermes-netbox-mcp
+hermes_netbox_mcp_url: https://netbox.unitix.be
+hermes_netbox_mcp_extra_headers: >-
+  {{ {'X-Authelia-Bypass': authelia_bypass_header}
+     if hermes_netbox_mcp_url.rstrip('/') == 'https://netbox.unitix.be' else {} }}

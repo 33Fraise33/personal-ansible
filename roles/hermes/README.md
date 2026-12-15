@@ -150,3 +150,28 @@ After deployment, run `docker exec -u hermes hermes hermes mcp test grafana_side
 to check tool discovery, then try a read-only Grafana query in a new Hermes
 session. Set `hermes_grafana_mcp_enabled: false` to remove the sidecar and disable
 the managed entry.
+
+## NetBox MCP
+
+Set `hermes_netbox_mcp_enabled: true` and provide two Vault variables:
+
+- `hermes_netbox_mcp_api_token`: a read-only NetBox API token scoped to the
+  objects Hermes should be able to read.
+- `hermes_netbox_mcp_client_token`: a separate token for Hermes to authenticate
+  to the sidecar (generate with `openssl rand -hex 32`).
+
+The role runs `hermes-netbox-mcp` with the network alias `netbox-mcp` on
+Hermes's Docker bridge, without a published port or Traefik route. It adds
+`netbox_sidecar` to Hermes automatically. Only the sidecar gets the NetBox API
+token and outbound proxy headers.
+
+The default upstream is `https://netbox.unitix.be`. The role uses the NetBox MCP
+v1.6 `NETBOX_EXTRA_HEADERS` setting to send the vaulted `authelia_bypass_header`
+as `X-Authelia-Bypass` to that upstream. To use a different instance, set
+`hermes_netbox_mcp_url` to its HTTPS base URL and, if needed, set
+`hermes_netbox_mcp_extra_headers` to a mapping of its required headers.
+The Authelia header is omitted by default for other upstreams.
+
+After deployment, run `docker exec -u hermes hermes hermes mcp test netbox_sidecar`
+to check tool discovery. Set `hermes_netbox_mcp_enabled: false` to remove the
+sidecar and disable the managed entry.

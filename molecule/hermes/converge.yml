@@ -23,7 +23,7 @@
       ansible.builtin.pause:
         seconds: 5
 
-    - name: Read Hermes and Grafana MCP container logs
+    - name: Read Hermes and MCP sidecar logs
       ansible.builtin.command:
         argv:
           - python3
@@ -37,10 +37,11 @@
                 print(client.containers.get(name).logs().decode())
           - molecule-hermes
           - "{{ hermes_grafana_mcp_container_name }}"
+          - "{{ hermes_netbox_mcp_container_name }}"
       register: hermes_logs
       changed_when: false
 
-    - name: Show Hermes and Grafana MCP container logs
+    - name: Show Hermes and MCP sidecar logs
       ansible.builtin.debug:
         var: hermes_logs.stdout_lines
 
@@ -51,8 +52,10 @@
         fail_msg: "{{ unexpected_hermes_logs }}"
       vars:
         # Hermes cannot see the single-user authorization policy enforced by Authelia.
+        # NetBox warns on a wildcard bind even when bearer auth is on and no host port is published.
         unexpected_hermes_logs: >-
           {{ hermes_logs.stdout_lines
              | select('search', '(?i)(^|[^a-z])(warn(ing)?|error|critical|traceback)([^a-z]|$)')
              | reject('search', 'Dashboard sign-in through self-hosted can admit more than one account[.]')
+             | reject('search', 'HTTP transport is bound to 0[.]0[.]0[.]0:8000, which exposes the service to all network interfaces')
              | list }}

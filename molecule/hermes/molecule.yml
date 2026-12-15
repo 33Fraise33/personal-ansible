@@ -31,12 +31,18 @@ provisioner:
     extra-vars: >-
       {"hermes_grafana_mcp_url": "https://grafana.example.test",
        "hermes_grafana_mcp_service_account_token": "molecule-not-a-grafana-credential",
-       "hermes_grafana_mcp_client_token": "molecule-not-a-real-mcp-client-token"}
+       "hermes_grafana_mcp_client_token": "molecule-not-a-real-mcp-client-token",
+       "hermes_netbox_mcp_url": "https://netbox.example.test",
+       "hermes_netbox_mcp_api_token": "molecule-not-a-netbox-credential",
+       "hermes_netbox_mcp_client_token": "molecule-not-a-real-netbox-mcp-token",
+       "hermes_netbox_mcp_extra_headers": {"X-Authelia-Bypass": "molecule-not-a-gateway-credential"}}
   inventory:
     host_vars:
       hermes-instance:
         ansible_python_interpreter: /usr/bin/python3
         hermes_grafana_mcp_enabled: true
         hermes_grafana_mcp_container_name: molecule-grafana-mcp
+        hermes_netbox_mcp_enabled: true
+        hermes_netbox_mcp_container_name: molecule-netbox-mcp
 verifier:
   name: ansible

@@ -13,9 +13,16 @@
       {{ hermes_grafana_mcp_enabled or
          hermes_current_mcp_servers.grafana_sidecar.url | default('') == hermes_grafana_mcp_client.url }}
     hermes_grafana_mcp_config: "{{ hermes_grafana_mcp_client | combine({'enabled': hermes_grafana_mcp_enabled}) }}"
+    hermes_manage_netbox_mcp: >-
+      {{ hermes_netbox_mcp_enabled or
+         hermes_current_mcp_servers.netbox_sidecar.url | default('') == hermes_netbox_mcp_client.url }}
+    hermes_netbox_mcp_config: "{{ hermes_netbox_mcp_client | combine({'enabled': hermes_netbox_mcp_enabled}) }}"
+    hermes_managed_mcp_servers: >-
+      {{ ({'grafana_sidecar': hermes_grafana_mcp_config} if hermes_manage_grafana_mcp else {})
+         | combine({'netbox_sidecar': hermes_netbox_mcp_config} if hermes_manage_netbox_mcp else {}) }}
     hermes_managed_mcp_config: >-
-      {{ {'mcp_servers': hermes_current_mcp_servers | combine({'grafana_sidecar': hermes_grafana_mcp_config})}
-         if hermes_manage_grafana_mcp else {} }}
+      {{ {'mcp_servers': hermes_current_mcp_servers | combine(hermes_managed_mcp_servers)}
+         if hermes_managed_mcp_servers else {} }}
     hermes_merged_config: >-
       {{ hermes_current_config | combine({'webapp': hermes_webapp}, recursive=true) | combine(hermes_managed_mcp_config) }}
   block:

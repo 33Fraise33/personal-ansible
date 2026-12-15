@@ -105,7 +105,22 @@
           - grafana_mcp_container.container.Config.Labels['traefik.enable'] == 'false'
           - grafana_mcp_container.container.Config.User not in ['', '0', 'root']
 
-    - name: Verify Grafana MCP rejects requests without a token
+    - name: Inspect the NetBox MCP sidecar
+      community.docker.docker_container_info:
+        name: "{{ hermes_netbox_mcp_container_name }}"
+      register: netbox_mcp_container
+
+    - name: Verify NetBox MCP isolation and upstream headers
+      ansible.builtin.assert:
+        that:
+          - netbox_mcp_container.container.State.Status == 'running'
+          - netbox_mcp_container.container.NetworkSettings.Networks.keys() | list == [hermes_network]
+          - netbox_mcp_container.container.HostConfig.PortBindings | default({}, true) | length == 0
+          - netbox_mcp_container.container.Config.Labels['traefik.enable'] == 'false'
+          - netbox_mcp_container.container.Config.User not in ['', '0', 'root']
+          - "'NETBOX_EXTRA_HEADERS=' ~ (hermes_netbox_mcp_extra_headers | to_json) in netbox_mcp_container.container.Config.Env"
+
+    - name: Verify both MCP sidecars reject requests without a token
       community.docker.docker_container_exec:
         container: molecule-hermes
         user: hermes
@@ -114,13 +129,27 @@
           - -c
           - |
             import http.client
+            import sys
 
-            connection = http.client.HTTPConnection('grafana-mcp', 8000, timeout=5)
+            connection = http.client.HTTPConnection(sys.argv[1], 8000, timeout=5)
             connection.request('GET', '/mcp')
             response = connection.getresponse()
             assert response.status == 401, response.status
-      register: grafana_mcp_unauthenticated
-      failed_when: grafana_mcp_unauthenticated.rc | default(1) != 0
+          - "{{ item }}"
+      loop: [grafana-mcp, netbox-mcp]
+      register: mcp_unauthenticated
+      failed_when: mcp_unauthenticated.rc | default(1) != 0
+      changed_when: false
+
+    - name: Discover read-only NetBox tools from Hermes
+      community.docker.docker_container_exec:
+        container: molecule-hermes
+        user: hermes
+        argv: [hermes, mcp, test, netbox_sidecar]
+      register: netbox_mcp_discovery
+      failed_when: >-
+        netbox_mcp_discovery.rc | default(1) != 0
+        or 'netbox_get_objects' not in netbox_mcp_discovery.stdout
       changed_when: false
 
     - name: Discover read-only Grafana tools from Hermes
@@ -210,26 +239,34 @@
           - (hermes_updated_config.content | b64decode | from_yaml).mcp_servers.grafana_sidecar.enabled
           - (hermes_updated_config.content | b64decode | from_yaml).mcp_servers.grafana_sidecar.headers.Authorization
             == 'Bearer ${HERMES_GRAFANA_MCP_TOKEN}'
+          - (hermes_updated_config.content | b64decode | from_yaml).mcp_servers.netbox_sidecar.enabled
+          - (hermes_updated_config.content | b64decode | from_yaml).mcp_servers.netbox_sidecar.headers.Authorization
+            == 'Bearer ${HERMES_NETBOX_MCP_TOKEN}'
 
-    - name: Reapply the role with the Grafana MCP sidecar disabled
+    - name: Reapply the role with both MCP sidecars disabled
       ansible.builtin.include_role:
         name: hermes
       vars:
         hermes_grafana_mcp_enabled: false
+        hermes_netbox_mcp_enabled: false
 
-    - name: Check that the disabled Grafana MCP sidecar was removed
+    - name: Check that the disabled MCP sidecars were removed
       community.docker.docker_container_info:
-        name: "{{ hermes_grafana_mcp_container_name }}"
-      register: grafana_mcp_disabled
-      failed_when: grafana_mcp_disabled.exists
+        name: "{{ item }}"
+      loop:
+        - "{{ hermes_grafana_mcp_container_name }}"
+        - "{{ hermes_netbox_mcp_container_name }}"
+      register: mcp_disabled
+      failed_when: mcp_disabled.exists
 
-    - name: Read configuration after disabling Grafana MCP
+    - name: Read configuration after disabling the MCP sidecars
       ansible.builtin.slurp:
         src: /var/lib/molecule-hermes/data/config.yaml
       register: hermes_disabled_config
 
-    - name: Verify the Grafana MCP entry is disabled and the other server is retained
+    - name: Verify the managed MCP entries are disabled and the other server is retained
       ansible.builtin.assert:
         that:
           - not (hermes_disabled_config.content | b64decode | from_yaml).mcp_servers.grafana_sidecar.enabled
+          - not (hermes_disabled_config.content | b64decode | from_yaml).mcp_servers.netbox_sidecar.enabled
           - (hermes_disabled_config.content | b64decode | from_yaml).mcp_servers.other.url == 'https://other.example.test/mcp'

@@ -23,6 +23,7 @@
       HERMES_DASHBOARD_OIDC_ISSUER: https://auth.frai.se
       HERMES_DASHBOARD_OIDC_CLIENT_ID: hermes-dashboard
       HERMES_GRAFANA_MCP_TOKEN: "{{ hermes_grafana_mcp_client_token if hermes_grafana_mcp_enabled else omit }}"
+      HERMES_NETBOX_MCP_TOKEN: "{{ hermes_netbox_mcp_client_token if hermes_netbox_mcp_enabled else omit }}"
     networks:
       - name: "{{ hermes_network }}"
     labels:

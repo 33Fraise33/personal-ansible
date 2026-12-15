@@ -1,0 +1,44 @@
+---
+- name: Validate NetBox MCP credentials
+  ansible.builtin.assert:
+    that:
+      - hermes_netbox_mcp_api_token | default('') | trim | length > 0
+      - hermes_netbox_mcp_client_token | default('') is regex('[A-Za-z0-9_-]{32,}', match_type='fullmatch')
+      - hermes_netbox_mcp_url is match('^https://')
+    fail_msg: Set an HTTPS NetBox URL, a read-only NetBox API token, and a separate MCP client token of at least 32 characters.
+  when: hermes_netbox_mcp_enabled
+
+- name: Start the NetBox MCP sidecar
+  community.docker.docker_container:
+    name: "{{ hermes_netbox_mcp_container_name }}"
+    image: netboxlabs/netbox-mcp-server:1
+    env:
+      NETBOX_URL: "{{ hermes_netbox_mcp_url }}"
+      NETBOX_TOKEN: "{{ hermes_netbox_mcp_api_token }}"
+      NETBOX_EXTRA_HEADERS: "{{ hermes_netbox_mcp_extra_headers | to_json }}"
+      MCP_AUTH_TOKEN: "{{ hermes_netbox_mcp_client_token }}"
+      TRANSPORT: http
+      HOST: 0.0.0.0
+      PORT: "8000"
+    networks:
+      - name: "{{ hermes_network }}"
+        aliases: [netbox-mcp]
+    labels:
+      traefik.enable: "false"
+      wud.tag.include: '^1$'
+      wud.watch.digest: "true"
+    log_driver: json-file
+    log_options:
+      max-size: 10m
+      max-file: "3"
+    state: started
+    restart_policy: unless-stopped
+    pull: true
+  when: hermes_netbox_mcp_enabled
+  no_log: true
+
+- name: Remove the NetBox MCP sidecar when disabled
+  community.docker.docker_container:
+    name: "{{ hermes_netbox_mcp_container_name }}"
+    state: absent
+  when: not hermes_netbox_mcp_enabled
