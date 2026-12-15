@@ -130,4 +130,14 @@ media_player:
       media_artist: media_player.heos_avr_2|media_artist
       media_album_name: media_player.heos_avr_2|media_album_name
       entity_picture: media_player.heos_avr_2|entity_picture
+
+rest_command:                                                                                                                    
+  unitix_print_finished:
+    url: "https://n8n.frai.se/webhook/bambu-print-events"                                                                        
+    method: POST                                                                                                                 
+    content_type: "application/json"                                                                                             
+    headers:                                                                                                                     
+      X-Bambu-Webhook-Token: !secret unitix_n8n_token
+    payload: "{{ body if body is string else (body | to_json) }}"                                                                
+    timeout: 45
 {% endraw %}
