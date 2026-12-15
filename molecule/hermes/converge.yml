@@ -23,16 +23,24 @@
       ansible.builtin.pause:
         seconds: 5
 
-    - name: Read Hermes container logs
+    - name: Read Hermes and Grafana MCP container logs
       ansible.builtin.command:
         argv:
           - python3
           - -c
-          - "import docker; print(docker.from_env().containers.get('molecule-hermes').logs().decode())"
+          - |
+            import docker
+            import sys
+
+            client = docker.from_env()
+            for name in sys.argv[1:]:
+                print(client.containers.get(name).logs().decode())
+          - molecule-hermes
+          - "{{ hermes_grafana_mcp_container_name }}"
       register: hermes_logs
       changed_when: false
 
-    - name: Show Hermes container logs
+    - name: Show Hermes and Grafana MCP container logs
       ansible.builtin.debug:
         var: hermes_logs.stdout_lines
 

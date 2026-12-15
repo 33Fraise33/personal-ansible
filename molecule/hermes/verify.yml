@@ -91,6 +91,50 @@
       delay: 5
       changed_when: false
 
+    - name: Inspect the Grafana MCP sidecar
+      community.docker.docker_container_info:
+        name: "{{ hermes_grafana_mcp_container_name }}"
+      register: grafana_mcp_container
+
+    - name: Verify the Grafana MCP sidecar is confined to the Hermes network
+      ansible.builtin.assert:
+        that:
+          - grafana_mcp_container.container.State.Status == 'running'
+          - grafana_mcp_container.container.NetworkSettings.Networks.keys() | list == [hermes_network]
+          - grafana_mcp_container.container.HostConfig.PortBindings | default({}, true) | length == 0
+          - grafana_mcp_container.container.Config.Labels['traefik.enable'] == 'false'
+          - grafana_mcp_container.container.Config.User not in ['', '0', 'root']
+
+    - name: Verify Grafana MCP rejects requests without a token
+      community.docker.docker_container_exec:
+        container: molecule-hermes
+        user: hermes
+        argv:
+          - python3
+          - -c
+          - |
+            import http.client
+
+            connection = http.client.HTTPConnection('grafana-mcp', 8000, timeout=5)
+            connection.request('GET', '/mcp')
+            response = connection.getresponse()
+            assert response.status == 401, response.status
+      register: grafana_mcp_unauthenticated
+      failed_when: grafana_mcp_unauthenticated.rc | default(1) != 0
+      changed_when: false
+
+    - name: Discover read-only Grafana tools from Hermes
+      community.docker.docker_container_exec:
+        container: molecule-hermes
+        user: hermes
+        argv: [hermes, mcp, test, grafana_sidecar]
+      register: grafana_mcp_discovery
+      failed_when: >-
+        grafana_mcp_discovery.rc | default(1) != 0
+        or 'query_prometheus' not in grafana_mcp_discovery.stdout
+        or 'update_dashboard' in grafana_mcp_discovery.stdout
+      changed_when: false
+
     - name: Verify CLI runs unprivileged and Matrix encryption dependencies load
       community.docker.docker_container_exec:
         container: molecule-hermes
@@ -133,7 +177,7 @@
           - (hermes_seed.content | b64decode | from_yaml).dashboard.trusted_proxies == hermes_trusted_proxies
           - (hermes_seed.content | b64decode | from_yaml).webapp == expected_webapp
 
-    - name: Simulate a pre-migration configuration with an interactive model selection
+    - name: Simulate an existing configuration with an interactive model and another MCP server
       ansible.builtin.copy:
         content: "{{ hermes_legacy_config | to_nice_yaml(indent=2) }}"
         dest: /var/lib/molecule-hermes/data/config.yaml
@@ -144,7 +188,8 @@
         hermes_legacy_config: >-
           {{ hermes_seed.content | b64decode | from_yaml
              | dict2items | rejectattr('key', 'eq', 'webapp') | items2dict
-             | combine({'model': 'molecule-test-model'}) }}
+             | combine({'model': 'molecule-test-model', 'mcp_servers':
+                        {'other': {'url': 'https://other.example.test/mcp', 'enabled': false}}}) }}
 
     - name: Reapply role after interactive configuration
       ansible.builtin.include_role:
@@ -161,3 +206,30 @@
           - (hermes_updated_config.content | b64decode | from_yaml).model == 'molecule-test-model'
           - (hermes_updated_config.content | b64decode | from_yaml).dashboard.trusted_proxies == hermes_trusted_proxies
           - (hermes_updated_config.content | b64decode | from_yaml).webapp == expected_webapp
+          - (hermes_updated_config.content | b64decode | from_yaml).mcp_servers.other.url == 'https://other.example.test/mcp'
+          - (hermes_updated_config.content | b64decode | from_yaml).mcp_servers.grafana_sidecar.enabled
+          - (hermes_updated_config.content | b64decode | from_yaml).mcp_servers.grafana_sidecar.headers.Authorization
+            == 'Bearer ${HERMES_GRAFANA_MCP_TOKEN}'
+
+    - name: Reapply the role with the Grafana MCP sidecar disabled
+      ansible.builtin.include_role:
+        name: hermes
+      vars:
+        hermes_grafana_mcp_enabled: false
+
+    - name: Check that the disabled Grafana MCP sidecar was removed
+      community.docker.docker_container_info:
+        name: "{{ hermes_grafana_mcp_container_name }}"
+      register: grafana_mcp_disabled
+      failed_when: grafana_mcp_disabled.exists
+
+    - name: Read configuration after disabling Grafana MCP
+      ansible.builtin.slurp:
+        src: /var/lib/molecule-hermes/data/config.yaml
+      register: hermes_disabled_config
+
+    - name: Verify the Grafana MCP entry is disabled and the other server is retained
+      ansible.builtin.assert:
+        that:
+          - not (hermes_disabled_config.content | b64decode | from_yaml).mcp_servers.grafana_sidecar.enabled
+          - (hermes_disabled_config.content | b64decode | from_yaml).mcp_servers.other.url == 'https://other.example.test/mcp'

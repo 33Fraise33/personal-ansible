@@ -13,8 +13,12 @@
   ansible.builtin.import_tasks: storage.yml
   tags: hermes_storage
 
-- name: Configure the Webapp before starting the gateway
-  ansible.builtin.import_tasks: webapp.yml
+- name: Deploy the Grafana MCP sidecar
+  ansible.builtin.import_tasks: grafana_mcp.yml
+  tags: hermes_container
+
+- name: Configure Hermes before starting the gateway
+  ansible.builtin.import_tasks: configuration.yml
   tags: hermes_container
 
 - name: Configure Hermes container

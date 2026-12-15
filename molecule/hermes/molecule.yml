@@ -27,9 +27,16 @@ platforms:
       - /var/lib/molecule-hermes:/var/lib/molecule-hermes
 provisioner:
   name: ansible
+  options:
+    extra-vars: >-
+      {"hermes_grafana_mcp_url": "https://grafana.example.test",
+       "hermes_grafana_mcp_service_account_token": "molecule-not-a-grafana-credential",
+       "hermes_grafana_mcp_client_token": "molecule-not-a-real-mcp-client-token"}
   inventory:
     host_vars:
       hermes-instance:
         ansible_python_interpreter: /usr/bin/python3
+        hermes_grafana_mcp_enabled: true
+        hermes_grafana_mcp_container_name: molecule-grafana-mcp
 verifier:
   name: ansible

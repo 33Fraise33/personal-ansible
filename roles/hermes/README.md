@@ -122,3 +122,31 @@ updates are external Docker image replacements, not `hermes update`.
 Future work: isolated execution sandbox, tested backups, and monitoring. Do not
 expose the Webapp or API beyond the management network without additional
 access controls and TLS.
+
+## Grafana MCP
+
+Set `hermes_grafana_mcp_enabled: true` and provide these two secrets through
+inventory Vault variables:
+
+- `hermes_grafana_mcp_service_account_token`: a Grafana service account token
+  with the Viewer role and access to the required datasources.
+- `hermes_grafana_mcp_client_token`: a separate token for Hermes to authenticate
+  to the sidecar (generate with `openssl rand -hex 32`).
+
+The role runs `hermes-grafana-mcp` on the same Docker bridge as Hermes, with
+the network alias `grafana-mcp`, and configures the `grafana_sidecar` MCP entry
+in Hermes. No host port or Traefik route is created. The sidecar exposes
+read-only dashboard, alerting, Prometheus, and Loki tools. The Grafana service
+account token is only passed to the sidecar.
+
+The default upstream is `https://grafana.unitix.be`, using its existing
+`X-Authelia-Bypass` route and the vaulted `authelia_bypass_header`. To use
+another Grafana instance, set `hermes_grafana_mcp_url` to its HTTPS base URL;
+the role does not send the Authelia bypass header to other URLs.
+The sidecar targets Grafana organization `1` by default; override it with
+`hermes_grafana_mcp_org_id` when the service account belongs to another org.
+
+After deployment, run `docker exec -u hermes hermes hermes mcp test grafana_sidecar`
+to check tool discovery, then try a read-only Grafana query in a new Hermes
+session. Set `hermes_grafana_mcp_enabled: false` to remove the sidecar and disable
+the managed entry.

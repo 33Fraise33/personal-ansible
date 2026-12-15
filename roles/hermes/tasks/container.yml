@@ -22,6 +22,7 @@
       API_SERVER_ENABLED: "false"
       HERMES_DASHBOARD_OIDC_ISSUER: https://auth.frai.se
       HERMES_DASHBOARD_OIDC_CLIENT_ID: hermes-dashboard
+      HERMES_GRAFANA_MCP_TOKEN: "{{ hermes_grafana_mcp_client_token if hermes_grafana_mcp_enabled else omit }}"
     networks:
       - name: "{{ hermes_network }}"
     labels:
@@ -48,7 +49,7 @@
       start_period: 120s
     state: healthy
     healthy_wait_timeout: 240
-    restart: "{{ hermes_webapp_config_update is changed }}"
+    restart: "{{ hermes_config_update is changed }}"
     restart_policy: unless-stopped
     pull: true
   no_log: true
