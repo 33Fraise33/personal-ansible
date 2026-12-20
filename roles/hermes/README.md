@@ -30,18 +30,25 @@ the Docker socket proxy on its dedicated bridge and can reach local bridge
 addresses. The proxy allows connections from the bridge gateway; the host
 firewall drops forwarded traffic to the proxy. Its read-only Docker API remains
 accessible to local host processes. Traefik's administrative endpoint listens
-on port 8080; the host firewall does not allow external access to it. The
-existing DCO Traefik forwards Hermes traffic to this
-instance over HTTPS.
+on port 8080; the host firewall does not allow external access to it.
+Internal DNS points `hermes.frai.se` directly to the host.
 
 For host-networked Traefik, the role sets `net.ipv4.ip_unprivileged_port_start`
 to `80` on the host. This allows all unprivileged local processes, not just
 Traefik, to bind ports 80 and above, including IPv4 and IPv6 port 443.
 
-Access `https://hermes.frai.se` over the VPN. The DCO Traefik router restricts
-Webapp access to management networks; the local router allows RFC1918 and
-AS211184 sources when `traefik_internal_default` is enabled. The bridge backend uses unencrypted HTTP and
-must not be exposed to untrusted bridge peers. The Webapp listens on IPv4;
+For off-VPN access, add `hermes.frai.se` as a published application route on
+the existing DCO Cloudflare Tunnel. Set the origin service to
+`https://10.10.48.37:443` and both the origin server name and HTTP Host header
+to `hermes.frai.se`. Keep TLS certificate verification enabled. Use the
+Tunnel's proxied DNS record for the public hostname. The Tunnel is managed
+in Cloudflare; this repository only deploys its connector.
+
+The connector reaches Traefik's `web-secure` entrypoint from the DCO services
+network, which is allowed by its `internal-only` middleware. The Hermes router
+requires the `auth-fraise` Authelia middleware, and the Webapp still checks
+the restricted OIDC login. The bridge backend uses unencrypted HTTP and must
+not be exposed to untrusted bridge peers. The Webapp listens on IPv4;
 Traefik supports IPv6 clients.
 
 The initial configuration trusts the `aiagents` bridge's IPv4 and IPv6 gateway
@@ -49,9 +56,9 @@ addresses for forwarded headers. Verify the source address Hermes actually sees
 when host-networked Traefik connects. For existing installations, ensure
 `dashboard.trusted_proxies` includes the configured addresses before deploying.
 The Webapp still reads that key and the `HERMES_DASHBOARD_OIDC_*` environment
-variables. Apply DNS, Authelia, firewall and Traefik configuration before
-starting the Webapp. The username restriction is essential: Webapp users have
-full agent control.
+variables. Apply Authelia, firewall, and Traefik configuration before deploying
+the Webapp and publishing the Tunnel route. The username restriction is
+essential: Webapp users have full agent control.
 
 ## Upgrading from the Web Dashboard
 
@@ -64,8 +71,9 @@ stay in place. The Webapp is the Hermes Desktop workspace in the browser;
 legacy dashboard admin pages are no longer served.
 
 After deployment, run `docker exec -u hermes hermes hermes webapp --status` on
-the host. Sign in again at `https://hermes.frai.se`, verify management-only
-access from allowed and denied networks, and send a test message over Matrix.
+the host. From off VPN, confirm `auth.frai.se` is reachable and sign in again
+at `https://hermes.frai.se`. Check that an unapproved account is denied, and
+send a test message over Matrix.
 
 ## First use
 
@@ -119,9 +127,7 @@ Losing the crypto store can require a fresh Matrix device and token; see the
 upstream Matrix guide. Use a local filesystem suitable for SQLite WAL. Image
 updates are external Docker image replacements, not `hermes update`.
 
-Future work: isolated execution sandbox, tested backups, and monitoring. Do not
-expose the Webapp or API beyond the management network without additional
-access controls and TLS.
+Future work: isolated execution sandbox, tested backups, and monitoring.
 
 ## Grafana MCP
 

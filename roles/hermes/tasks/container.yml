@@ -33,7 +33,7 @@
       traefik.http.routers.hermes.entrypoints: web-secure
       traefik.http.routers.hermes.tls: "true"
       traefik.http.routers.hermes.tls.certresolver: le
-      traefik.http.routers.hermes.middlewares: management-only@file
+      traefik.http.routers.hermes.middlewares: auth-fraise@file
       traefik.http.services.hermes.loadbalancer.server.port: "{{ hermes_webapp.port | string }}"
     volumes:
       - "{{ hermes_data_path }}:/opt/data"
