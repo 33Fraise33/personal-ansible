@@ -1,5 +1,5 @@
 ---
-# Seed only: Hermes owns this file after first creation.
+# Ansible manages the Webapp listener; Hermes owns the other settings.
 approvals:
   mode: manual
   cron_mode: deny
@@ -9,3 +9,5 @@ auth:
   adopt_external_logins: false
 dashboard:
   trusted_proxies: {{ hermes_trusted_proxies | to_json }}
+webapp:
+{{ hermes_webapp | to_nice_yaml(indent=2, sort_keys=false) | indent(2, true) }}
