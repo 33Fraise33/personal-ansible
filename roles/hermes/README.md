@@ -29,29 +29,32 @@ the Docker socket proxy on its dedicated bridge and can reach local bridge
 addresses. The proxy allows connections from the bridge gateway; the host
 firewall drops forwarded traffic to the proxy. Its read-only Docker API remains
 accessible to local host processes. Traefik's administrative endpoint listens
-on port 8080; the host firewall does not allow external access to it. The
-existing DCO Traefik forwards Hermes traffic to this
-instance over HTTPS.
+on port 8080; the host firewall does not allow external access to it.
+Public DNS points `hermes.frai.se` to the DCO HTTPS ingress; internal DNS
+points it directly to the host. Both use the same Traefik route.
 
 For host-networked Traefik, the role sets `net.ipv4.ip_unprivileged_port_start`
 to `80` on the host. This allows all unprivileged local processes, not just
 Traefik, to bind ports 80 and above, including IPv4 and IPv6 port 443.
 
-Access `https://hermes.frai.se` over the VPN. The DCO Traefik router restricts
-dashboard access to management networks; the local router allows RFC1918 and
-AS211184 sources when `traefik_internal_default` is enabled. The bridge backend uses unencrypted HTTP and
-must not be exposed to untrusted bridge peers. The dashboard listens on IPv4;
-Traefik supports IPv6 clients.
+Access `https://hermes.frai.se` with or without the VPN. A TLS SNI router sends
+that hostname to the loopback `hermes-public` entrypoint. Its HTTP router
+requires the `auth-fraise` Authelia middleware, and the dashboard still checks
+the restricted OIDC login. Other HTTP routers on `web-secure` retain its
+internal-only middleware. The bridge backend uses unencrypted HTTP and must not
+be exposed to untrusted bridge peers. The dashboard listens on IPv4; Traefik
+supports IPv6 clients.
 
 The initial configuration trusts the `aiagents` bridge's IPv4 and IPv6 gateway
 addresses for forwarded headers. Verify the source address Hermes actually sees
 when host-networked Traefik connects. Existing installations keep their
 configuration: add the configured addresses to `dashboard.trusted_proxies`
 before running the updated role, or it
-will fail rather than replace interactive settings. Apply DNS, Authelia,
-firewall and Traefik configuration before starting the new dashboard and test
-the complete OIDC redirect and management-only access from both allowed and denied
-networks. The username restriction is essential: dashboard users have full
+will fail rather than replace interactive settings. Apply Authelia, firewall,
+and Traefik configuration before deploying the Hermes router and publishing
+its DNS records. From off VPN, confirm `auth.frai.se` is reachable and test
+the full two-factor login, including a rejected login with an unapproved
+account. The username restriction is essential: dashboard users have full
 agent control.
 
 ## First use
@@ -106,6 +109,4 @@ Losing the crypto store can require a fresh Matrix device and token; see the
 upstream Matrix guide. Use a local filesystem suitable for SQLite WAL. Image
 updates are external Docker image replacements, not `hermes update`.
 
-Future work: isolated execution sandbox, tested backups, and monitoring. Do not
-expose the dashboard or API beyond the management network without additional
-access controls and TLS.
+Future work: isolated execution sandbox, tested backups, and monitoring.

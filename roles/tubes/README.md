@@ -26,8 +26,7 @@ The host defines these through `traefik_extra_entrypoints` and
 Do not attach unrelated routers to `tubes-public`, and do not add TCP
 passthrough routes that bypass the restriction. Local host processes can
 connect to the loopback entrypoint and impersonate PROXY-protocol clients.
-Other router-specific restrictions remain in effect; the local Hermes router
-uses the internal-only policy instead of its previous management-only policy.
+Hermes uses its own loopback entrypoint and requires Authelia.
 Public port 80, Traefik's administrative port 8080 and the loopback
 entrypoint must not be exposed by other host or network configuration.
 After applying Traefik and the relay, test external and internal client access,

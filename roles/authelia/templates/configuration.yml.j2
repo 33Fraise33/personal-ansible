@@ -37,13 +37,13 @@ session:
     - name: 'authelia_session'
       domain: 'unitix.be'
       authelia_url: 'https://auth.unitix.be'
-      expiration: '1 hour'
-      inactivity: '5 minutes'
+      expiration: '24 hours'
+      inactivity: '8 hours'
     - name: 'authelia_session'
       domain: 'frai.se'
       authelia_url: 'https://auth.frai.se'
-      expiration: '1 hour'
-      inactivity: '5 minutes'
+      expiration: '24 hours'
+      inactivity: '8 hours'
   redis:
     host: 'valkey'
     database_index: 1

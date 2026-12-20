@@ -82,11 +82,22 @@ docker:
 traefik_host_network: true
 traefik_internal_default: true
 traefik_extra_entrypoints:
+  - name: hermes-public
+    address: "127.0.0.1:19443"
+    proxy_protocol_trusted_ips:
+      - "127.0.0.1/32"
   - name: tubes-public
     address: "127.0.0.1:18443"
     proxy_protocol_trusted_ips:
       - "127.0.0.1/32"
 traefik_tcp_routers:
+  - name: hermes-public
+    entrypoints:
+      - web-secure
+    rule: "HostSNI(`hermes.frai.se`)"
+    target: "127.0.0.1:19443"
+    tls_passthrough: true
+    proxy_protocol_version: 2
   - name: tubes-public
     entrypoints:
       - web-secure
