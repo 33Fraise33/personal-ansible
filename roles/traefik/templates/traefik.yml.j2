@@ -45,6 +45,9 @@ entryPoints:
         - "{{ traefik.dco.ipv6 }}"
         - "{{ traefik.media.ip }}"
         - "{{ traefik.media.ipv6 }}"
+{% for ip in traefik_extra_forwarded_header_trusted_ips | default([]) %}
+        - {{ ip | to_json }}
+{% endfor %}
 
 {% for entrypoint in traefik_extra_entrypoints | default([]) %}
   {{ entrypoint.name }}:
