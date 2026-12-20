@@ -5,6 +5,11 @@ dawarich_photon_api_use_https: "true"
 
 adguard_hostname: dns1.frai.se
 
+# Preserve the forwarded request headers from Hermes's Traefik for Authelia.
+traefik_extra_forwarded_header_trusted_ips:
+  - "{{ traefik.hermes.ip }}"
+  - "{{ traefik.hermes.ipv6 }}"
+
 traefik_custom_rules:
   - name: beokpdcosv01
     target: https://10.10.48.10:8006/

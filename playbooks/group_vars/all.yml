@@ -73,9 +73,10 @@ traefik:
   dco:
     ip: 10.10.48.125
     ipv6: 2001:678:1080:1102::125
-  dco_vm04:
+  dco_vm04: &traefik_dco_vm04
     ip: 10.10.48.37
     ipv6: 2001:678:1080:2202::5
+  hermes: *traefik_dco_vm04
   media:
     ip: 10.10.48.151
     ipv6: 2001:678:1080:1103::151
