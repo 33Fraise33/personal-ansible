@@ -7,7 +7,8 @@ adguard_hostname: dns1.frai.se
 
 # Preserve the forwarded request headers from Hermes's Traefik for Authelia.
 traefik_extra_forwarded_header_trusted_ips:
-  - "{{ traefik.dco_vm04.ipv6 }}/128"
+  - "{{ traefik.hermes.ip }}"
+  - "{{ traefik.hermes.ipv6 }}"
 
 traefik_custom_rules:
   - name: beokpdcosv01
