@@ -30,20 +30,25 @@ addresses. The proxy allows connections from the bridge gateway; the host
 firewall drops forwarded traffic to the proxy. Its read-only Docker API remains
 accessible to local host processes. Traefik's administrative endpoint listens
 on port 8080; the host firewall does not allow external access to it.
-Public DNS points `hermes.frai.se` to the DCO HTTPS ingress; internal DNS
-points it directly to the host. Both use the same Traefik route.
+Internal DNS points `hermes.frai.se` directly to the host.
 
 For host-networked Traefik, the role sets `net.ipv4.ip_unprivileged_port_start`
 to `80` on the host. This allows all unprivileged local processes, not just
 Traefik, to bind ports 80 and above, including IPv4 and IPv6 port 443.
 
-Access `https://hermes.frai.se` with or without the VPN. A TLS SNI router sends
-that hostname to the loopback `hermes-public` entrypoint. Its HTTP router
+For off-VPN access, add `hermes.frai.se` as a published application route on
+the existing DCO Cloudflare Tunnel. Set the origin service to
+`https://10.10.48.37:443` and both the origin server name and HTTP Host header
+to `hermes.frai.se`. Keep TLS certificate verification enabled. Use the
+Tunnel's proxied DNS record for the public hostname. The Tunnel is managed
+in Cloudflare; this repository only deploys its connector.
+
+The connector reaches Traefik's `web-secure` entrypoint from the DCO services
+network, which is allowed by its `internal-only` middleware. The Hermes router
 requires the `auth-fraise` Authelia middleware, and the dashboard still checks
-the restricted OIDC login. Other HTTP routers on `web-secure` retain its
-internal-only middleware. The bridge backend uses unencrypted HTTP and must not
-be exposed to untrusted bridge peers. The dashboard listens on IPv4; Traefik
-supports IPv6 clients.
+the restricted OIDC login. The bridge backend uses unencrypted HTTP and must
+not be exposed to untrusted bridge peers. The dashboard listens on IPv4;
+Traefik supports IPv6 clients.
 
 The initial configuration trusts the `aiagents` bridge's IPv4 and IPv6 gateway
 addresses for forwarded headers. Verify the source address Hermes actually sees
@@ -52,10 +57,9 @@ configuration: add the configured addresses to `dashboard.trusted_proxies`
 before running the updated role, or it
 will fail rather than replace interactive settings. Apply Authelia, firewall,
 and Traefik configuration before deploying the Hermes router and publishing
-its DNS records. From off VPN, confirm `auth.frai.se` is reachable and test
-the full two-factor login, including a rejected login with an unapproved
-account. The username restriction is essential: dashboard users have full
-agent control.
+the Tunnel route. From off VPN, confirm `auth.frai.se` is reachable and test the
+full two-factor login, including a rejected login with an unapproved account.
+The username restriction is essential: dashboard users have full agent control.
 
 ## First use
 

@@ -31,7 +31,7 @@
       traefik.enable: "true"
       traefik.docker.network: "{{ hermes_network }}"
       traefik.http.routers.hermes.rule: Host(`hermes.frai.se`)
-      traefik.http.routers.hermes.entrypoints: hermes-public
+      traefik.http.routers.hermes.entrypoints: web-secure
       traefik.http.routers.hermes.tls: "true"
       traefik.http.routers.hermes.tls.certresolver: le
       traefik.http.routers.hermes.middlewares: auth-fraise@file

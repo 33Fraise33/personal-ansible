@@ -310,11 +310,6 @@ domain:
     - domain: wud-bejbegiavm01.frai.se
       answer: "{{ traefik.home.ip }}"
   external: # specific ipv4 at the front, no ipv4 = ddclient
-    # FRAI.SE
-    - name: hermes
-      ipv4: "185.174.7.52"
-      ipv6: "{{ traefik.dco_vm04.ipv6 }}"
-      domain: frai.se
     # UNITIX.BE
     - name: beokpdcort01
       ipv6: "2001:678:1080::2"

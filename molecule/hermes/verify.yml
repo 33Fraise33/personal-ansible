@@ -37,7 +37,7 @@
           - hermes_container.container.HostConfig.NetworkMode != 'host'
           - "'molecule-hermes-network' in hermes_container.container.NetworkSettings.Networks"
           - hermes_container.container.Config.Labels['traefik.docker.network'] == 'molecule-hermes-network'
-          - hermes_container.container.Config.Labels['traefik.http.routers.hermes.entrypoints'] == 'hermes-public'
+          - hermes_container.container.Config.Labels['traefik.http.routers.hermes.entrypoints'] == 'web-secure'
           - hermes_container.container.Config.Labels['traefik.http.routers.hermes.middlewares'] == 'auth-fraise@file'
           - hermes_container.container.Mounts | length == 1
           - hermes_container.container.Mounts[0].Destination == '/opt/data'
