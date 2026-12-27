@@ -33,6 +33,7 @@ template:
     - name: "Garage Door"
       device_class: garage
       default_entity_id: cover.garage_door
+      unique_id: garage_door
       open_cover:
         - condition: state
           entity_id: binary_sensor.garage_door_switch_state
