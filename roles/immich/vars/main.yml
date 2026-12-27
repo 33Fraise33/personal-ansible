@@ -1,8 +1,9 @@
 ---
 immich_postgres_user: immich_user
-immich_postgres_major_version: 14
-immich_postgres_specific_tag: vectorchord0.4.3-pgvectors0.2.0
-immich_version: v3
+immich_postgres_major_version: 19
+# Drop the -upgrade suffix once production has been upgraded to PostgreSQL 19.
+immich_postgres_specific_tag: vectorchord1.5.0
+immich_version: v4
 
 immichframe_api_key: !vault |
   $ANSIBLE_VAULT;1.1;AES256

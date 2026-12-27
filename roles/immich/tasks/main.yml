@@ -47,7 +47,8 @@
 
 - name: Create a volume for immich_postgres data
   community.docker.docker_volume:
-    name: data_immich_postgres{{ immich_postgres_major_version }}
+    # Keeps its original name: major upgrades happen in place inside this volume.
+    name: data_immich_postgres14
 
 - name: Create a volume for model cache
   community.docker.docker_volume:
@@ -61,6 +62,23 @@
 - name: Set Immich model cache ownership
   ansible.builtin.file:
     path: "{{ immich_model_cache_volume.volume.Mountpoint }}"
+    state: directory
+    owner: immich
+    group: immich
+    recurse: true
+
+- name: Create a volume for the Immich server cache
+  community.docker.docker_volume:
+    name: data_immich_server_cache
+
+- name: Inspect Immich server cache volume
+  community.docker.docker_volume_info:
+    name: data_immich_server_cache
+  register: immich_server_cache_volume
+
+- name: Set Immich server cache ownership
+  ansible.builtin.file:
+    path: "{{ immich_server_cache_volume.volume.Mountpoint }}"
     state: directory
     owner: immich
     group: immich
@@ -86,7 +104,7 @@
       - "{{ dns_servers.adguard.dco.ipv6 }}"
       - "{{ dns_servers.adguard.dco.ip }}"
     volumes:
-      - "data_immich_postgres{{ immich_postgres_major_version }}:/var/lib/postgresql/data"
+      - data_immich_postgres14:/var/lib/postgresql/data
     env:
       POSTGRES_USER: "{{ immich_postgres_user }}"
       POSTGRES_PASSWORD: "{{ immich_postgres_password }}"
@@ -103,6 +121,7 @@
       - no-new-privileges:true
     labels:
       traefik.enable: "false"
+  tags: postgres
 
 - name: Setup immich machine learning
   community.docker.docker_container:
@@ -157,6 +176,7 @@
       - "{{ dns_servers.adguard.dco.ip }}"
     volumes:
       - "{{ immich_library_path }}:/data"
+      - data_immich_server_cache:/cache
       - /etc/localtime:/etc/localtime:ro
     env:
       TZ: Europe/Brussels
