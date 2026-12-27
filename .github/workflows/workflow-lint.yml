@@ -35,6 +35,8 @@ jobs:
             "$archive" | sha256sum --check --strict
           tar -xzf "$archive" -C "$install_dir"
           printf '%s\n' "$install_dir" >> "$GITHUB_PATH"
+      - name: Skip the OpenCode plugin install
+        run: node .github/scripts/opencode-skip-plugin-install.mjs
       - name: Smoke test GitHub OpenCode policy
         shell: bash
         run: |
