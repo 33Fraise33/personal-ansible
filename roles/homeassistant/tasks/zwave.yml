@@ -21,9 +21,16 @@
       - "data_zwavejs:/usr/src/app/store"
     devices:
       - "/dev/serial/by-id/usb-Nabu_Casa_ZWA-2_1020BA73250C-if00:/dev/zwave"
+    healthcheck:
+      test: [CMD, wget, -q, -O, /dev/null, --header, "Accept: text/plain", "http://127.0.0.1:8091/health/zwave"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
     restart: true
     restart_policy: always
-    state: started
+    state: healthy
+    healthy_wait_timeout: 300
     pull: true
     labels:
       traefik.http.routers.zwave.tls: "true"

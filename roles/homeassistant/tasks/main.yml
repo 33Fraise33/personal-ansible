@@ -13,6 +13,10 @@
   community.docker.docker_volume:
     name: data_homeassistant_media
 
+- name: Include config tasks
+  ansible.builtin.import_tasks: config.yml
+  tags: config
+
 - name: Setup homeassistant docker container
   community.docker.docker_container:
     name: homeassistant
@@ -36,9 +40,16 @@
       - /etc/localtime:/etc/localtime:ro
     env:
       TZ: "Europe/Brussels"
+    healthcheck:
+      test: [CMD, curl, --fail, --silent, --output, /dev/null, "http://127.0.0.1:8123/manifest.json"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 120s
     restart: true
     restart_policy: always
-    state: started
+    state: healthy
+    healthy_wait_timeout: 300
     pull: true
     labels:
       traefik.http.routers.homeassistant.rule: "Host(`ha.frai.se`)"
@@ -46,9 +57,9 @@
       traefik.http.routers.homeassistant.tls.certresolver: "le"
       traefik.http.services.homeassistant.loadbalancer.server.port: "8123"
 
-- name: Include config tasks
-  ansible.builtin.import_tasks: config.yml
-  tags: config
+- name: Include Thread border router tasks
+  ansible.builtin.import_tasks: otbr.yml
+  tags: thread,otbr
 
 - name: Include zwave tasks
   ansible.builtin.import_tasks: zwave.yml

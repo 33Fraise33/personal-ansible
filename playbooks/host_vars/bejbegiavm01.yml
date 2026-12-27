@@ -17,12 +17,35 @@ mounts:
     source: /dev/disk/by-id/scsi-0QEMU_QEMU_HARDDISK_drive-scsi3
     fs: ext4
 
-firewall_filter_input_host: []
+# OpenThread Border Router, running on the host network
+firewall_filter_input_host:
+  - comment: "Allow the OTBR REST API from Home Assistant"
+    source:
+      ip: "172.16.48.122"
+    destination:
+      port: 8081
+      protocol: tcp
+  - comment: "Allow mDNS for the Thread border router"
+    source:
+      interface: "{{ ansible_facts['default_ipv4']['interface'] }}"
+    destination:
+      port: 5353
+      protocol: udp
+  - comment: "Allow router solicitations for the Thread border router"
+    source:
+      interface: "{{ ansible_facts['default_ipv4']['interface'] }}"
+    statement: "icmpv6 type nd-router-solicit accept"
 
 firewall:
   sets: "{{ firewall_sets_all + firewall_sets_internal }}"
   filter:
     input: "{{ firewall_filter_input_host + firewall_filter_input_all }}"
+    forward:
+      - comment: "Allow forwarding into the Thread network"
+        source:
+          interface: "{{ ansible_facts['default_ipv4']['interface'] }}"
+        destination:
+          interface: wpan0
 
 docker:
   users:
