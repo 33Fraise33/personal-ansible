@@ -35,7 +35,7 @@ that user's numeric UID:GID and mounts the configuration directory read-only.
 UI. File changes trigger a container restart because settings are read only at
 startup. Image downloading is disabled, so no persistent image cache is needed.
 
-The official `latest` image is used without WUD tag overrides. Current upstream
+The official `latest` image is used. Current upstream
 requires Immich **3.3.0 or newer**. `immichframe_server_url` and
 `immichframe_container_name` are deliberate overrides used by the isolated
 Molecule scenario; production uses the defaults above.

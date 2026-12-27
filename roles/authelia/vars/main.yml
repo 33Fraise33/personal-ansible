@@ -1,6 +1,8 @@
 ---
 authelia_major_version: 4
-authelia_hermes_allowed_user: fraise
+authelia_hermes_allowed_user:
+  - fraise
+  - amelle
 
 authelia_secret_jwt: !vault |
   $ANSIBLE_VAULT;1.1;AES256

@@ -1,0 +1,55 @@
+---
+- name: Validate Arcane manager secrets
+  ansible.builtin.assert:
+    that:
+      - arcane_encryption_key | default('') | length >= 32
+      - authelia_oidc_clients.arcane is defined
+      - authelia_oidc_clients.arcane.client_id | length > 0
+      - authelia_oidc_clients.arcane.client_secret | length > 0
+    fail_msg: arcane_encryption_key and authelia_oidc_clients.arcane must be supplied through Vault.
+    quiet: true
+
+# The image starts as root to prepare its data directory, adds the Docker socket
+# group to PUID:PGID and then drops privileges. A container user would break that.
+- name: Setup Arcane manager container
+  community.docker.docker_container:
+    name: arcane
+    image: ghcr.io/getarcaneapp/manager:v3
+    networks:
+      - name: "{{ arcane_network }}"
+    dns_servers: "{{ dns.servers }}"
+    volumes:
+      - "{{ arcane_data_path }}:/app/data"
+      - "/var/run/docker.sock:/var/run/docker.sock"
+    env: "{{ arcane_common_env | combine(arcane_manager_env) }}"
+    healthcheck:
+      test: ["CMD", "./arcane", "health", "--timeout", "2s"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    restart_policy: always
+    state: healthy
+    cgroupns_mode: host
+    pull: true
+    labels:
+      traefik.enable: "true"
+      traefik.http.routers.arcane.rule: "Host(`{{ arcane_hostname }}`)"
+      traefik.http.routers.arcane.tls: "true"
+      traefik.http.routers.arcane.tls.certresolver: le
+      traefik.http.services.arcane.loadbalancer.server.port: "3552"
+  vars:
+    arcane_manager_env:
+      PUID: "{{ ansible_facts['getent_passwd']['arcane'][1] }}"
+      PGID: "{{ ansible_facts['getent_passwd']['arcane'][2] }}"
+      ARCANE_APP_URL: "https://{{ arcane_hostname }}"
+      ARCANE_ENCRYPTION_KEY: "{{ arcane_encryption_key }}"
+      ARCANE_TRUSTED_PROXIES: "{{ traefik.dco.ip }}/32,{{ traefik.dco.ipv6 }}/128"
+      ARCANE_OIDC_ENABLED: "true"
+      ARCANE_OIDC_PROVIDER_NAME: Authelia
+      ARCANE_OIDC_ISSUER_URL: https://auth.frai.se
+      ARCANE_OIDC_CLIENT_ID: "{{ authelia_oidc_clients.arcane.client_id }}"
+      ARCANE_OIDC_CLIENT_SECRET: "{{ authelia_oidc_clients.arcane.client_secret }}"
+      ARCANE_OIDC_SCOPES: openid email profile groups
+      ARCANE_OIDC_GROUPS_CLAIM: groups
+      ARCANE_OIDC_ROLE_MAPPINGS: "{{ [{'claimValue': 'arcane_admins', 'roleId': 'role_admin'}] | to_json }}"

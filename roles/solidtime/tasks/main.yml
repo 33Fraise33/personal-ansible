@@ -193,5 +193,3 @@
     pull: true
     labels:
       traefik.enable: "false"
-      wud.tag.include: '^{{ solidtime_gotenberg_version }}$'
-      wud.watch.digest: "true"

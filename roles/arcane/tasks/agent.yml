@@ -1,0 +1,43 @@
+---
+- name: Validate the Arcane enrollment token
+  ansible.builtin.assert:
+    that:
+      - arcane_agents_enrollment_token | default('') | trim | length > 0
+    fail_msg: arcane_agents_enrollment_token must be supplied through Vault.
+    quiet: true
+
+# The agent connects out to the manager and publishes no ports. It keeps the key
+# it receives on enrollment in its data directory.
+- name: Setup Arcane agent container
+  community.docker.docker_container:
+    name: arcane-agent
+    image: ghcr.io/getarcaneapp/agent:v3
+    network_mode: host
+    cgroupns_mode: host
+    init: true
+    stop_timeout: 15
+    dns_servers: "{{ dns.servers }}"
+    volumes:
+      - "{{ arcane_data_path }}:/app/data"
+      - "/var/run/docker.sock:/var/run/docker.sock"
+    env: "{{ arcane_common_env | combine(arcane_agent_env) }}"
+    healthcheck:
+      test: ["CMD", "./arcane-agent", "health", "--timeout", "2s"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    restart_policy: always
+    state: healthy
+    pull: true
+    labels:
+      traefik.enable: "false"
+  vars:
+    arcane_agent_env:
+      PUID: "{{ ansible_facts['getent_passwd']['arcane'][1] }}"
+      PGID: "{{ ansible_facts['getent_passwd']['arcane'][2] }}"
+      ARCANE_AGENT: "true"
+      ARCANE_AGENT_TOKEN: "{{ arcane_agents_enrollment_token | trim }}"
+      ARCANE_MANAGER_API_URL: "{{ arcane_manager_url }}"
+      # Traefik has no gRPC (h2c) route to the manager.
+      ARCANE_AGENT_TRANSPORT: websocket

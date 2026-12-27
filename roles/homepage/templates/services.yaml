@@ -121,10 +121,10 @@
       icon: si-adguard-#68BC71
       href: https://dns2.frai.se
       description: DNS Server 2 - BEJBEGIA
-  - Portainer:
-      icon: si-portainer-#13BEF9
-      href: https://portainer.frai.se
-      description: Portainer Container Management
+  - Arcane:
+      icon: sh-arcane
+      href: https://arcane.frai.se
+      description: Container Management
   - Traefik:
       icon: sh-traefik
       href: https://traefik.frai.se
@@ -163,19 +163,3 @@
       icon: sh-scrutiny
       href: https://scrutiny.frai.se
       description: Disk Health Monitoring
-  - WUD — BEJBEGIAVM01:
-      icon: sh-wud
-      href: https://wud-bejbegiavm01.frai.se
-      description: Container Updates — BEJBEGIAVM01
-  - WUD — BEOKPDCOVM01:
-      icon: sh-wud
-      href: https://wud-beokpdcovm01.frai.se
-      description: Container Updates — BEOKPDCOVM01
-  - WUD — BEOKPDCOVM02:
-      icon: sh-wud
-      href: https://wud-beokpdcovm02.frai.se
-      description: Container Updates — BEOKPDCOVM02
-  - WUD — BEOKPDCOVM04:
-      icon: sh-wud
-      href: https://wud-beokpdcovm04.frai.se
-      description: Container Updates — BEOKPDCOVM04

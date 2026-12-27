@@ -99,6 +99,8 @@ jobs:
           OPENAI_OAUTH_EXPIRES: ${{ secrets.OPENAI_OAUTH_EXPIRES }}
           OPENAI_OAUTH_ACCOUNT_ID: ${{ secrets.OPENAI_OAUTH_ACCOUNT_ID }}
         run: node .github/scripts/opencode-auth.mjs
+      - name: Skip the OpenCode plugin install
+        run: node .github/scripts/opencode-skip-plugin-install.mjs
       - name: Run read-only OpenCode plan
         env:
           MODEL: ${{ needs.authorize.outputs.model }}
@@ -168,6 +170,8 @@ jobs:
           OPENAI_OAUTH_EXPIRES: ${{ secrets.OPENAI_OAUTH_EXPIRES }}
           OPENAI_OAUTH_ACCOUNT_ID: ${{ secrets.OPENAI_OAUTH_ACCOUNT_ID }}
         run: node .github/scripts/opencode-auth.mjs
+      - name: Skip the OpenCode plugin install
+        run: node .github/scripts/opencode-skip-plugin-install.mjs
       - name: Run constrained OpenCode build
         env:
           MODEL: ${{ needs.authorize.outputs.model }}
