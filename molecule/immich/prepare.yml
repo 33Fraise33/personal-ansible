@@ -12,6 +12,11 @@
         state: present
         update_cache: true
 
+    # A volume keeps file ownership intact, which macOS bind mounts do not.
+    - name: Create a volume for role-managed test files
+      community.docker.docker_volume:
+        name: molecule-immich-files
+
     - name: Create shared services network
       community.docker.docker_network:
         name: molecule-services

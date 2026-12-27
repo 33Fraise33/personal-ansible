@@ -8,6 +8,7 @@
         name: "{{ item }}"
         state: absent
       loop:
+        - immichframe
         - immich
         - immich_machine_learning
         - immich_postgres
@@ -20,16 +21,10 @@
       loop:
         - data_immich_postgres14
         - data_immich_model_cache
+        - data_immich_server_cache
+        - molecule-immich-files
 
     - name: Remove Immich test network
       community.docker.docker_network:
         name: molecule-services
         state: absent
-
-    - name: Remove Immich test files
-      ansible.builtin.file:
-        path: "{{ item }}"
-        state: absent
-      loop:
-        - /tmp/molecule-immich-config
-        - /tmp/molecule-immich-library

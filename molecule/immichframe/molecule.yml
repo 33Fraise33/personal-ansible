@@ -26,8 +26,8 @@ platforms:
     privileged: true
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
-      # The sibling application container must see the same bind-mounted files.
-      - /tmp/molecule-immichframe-config:/tmp/molecule-immichframe-config
+      # The role manages files that the sibling container must also see.
+      - /var/lib/docker/volumes:/var/lib/docker/volumes
 
 provisioner:
   name: ansible

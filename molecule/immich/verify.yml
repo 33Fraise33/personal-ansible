@@ -64,7 +64,7 @@
     - name: Assert CPU machine-learning configuration
       ansible.builtin.assert:
         that:
-          - immich_machine_learning.container.Config.Image == 'ghcr.io/immich-app/immich-machine-learning:v3'
+          - immich_machine_learning.container.Config.Image == 'ghcr.io/immich-app/immich-machine-learning:v4'
           - >-
             immich_machine_learning.container.HostConfig.Devices is none or
             immich_machine_learning.container.HostConfig.Devices | length == 0
@@ -79,3 +79,53 @@
     - name: Assert Immich server health endpoint succeeded
       ansible.builtin.assert:
         that: immich_healthcheck.rc == 0
+
+    - name: Read the Immich server version
+      community.docker.docker_container_exec:
+        container: immich
+        argv: [curl, --fail, --silent, http://localhost:2283/api/server/version]
+      register: immich_server_version
+      changed_when: false
+
+    - name: Assert Immich v4 is running
+      ansible.builtin.assert:
+        that: (immich_server_version.stdout | from_json).major == 4
+
+    - name: Create the first Immich user
+      community.docker.docker_container_exec:
+        container: immich
+        argv:
+          - curl
+          - --fail-with-body
+          - --silent
+          - --show-error
+          - --header
+          - "Content-Type: application/json"
+          - --data
+          - '{"name": "Molecule", "email": "molecule@example.com", "password": "molecule-user-password"}'
+          - http://localhost:2283/api/auth/admin-sign-up
+      register: immich_sign_up
+      changed_when: false
+      failed_when: immich_sign_up.rc != 0
+
+    - name: Read the PostgreSQL server version
+      community.docker.docker_container_exec:
+        container: immich_postgres
+        argv: [psql, --username=immich_user, --dbname=immich, --tuples-only, --no-align, --command=SHOW server_version_num]
+      register: immich_postgres_version
+      changed_when: false
+
+    - name: Assert PostgreSQL 19 is running
+      ansible.builtin.assert:
+        that:
+          - immich_postgres_version.rc == 0
+          - immich_postgres_version.stdout | int >= 190000
+          - immich_postgres_version.stdout | int < 200000
+
+    - name: Check that the Immich service user can write to the server cache
+      community.docker.docker_container_exec:
+        container: immich
+        argv: [sh, -c, "touch /cache/.molecule && rm /cache/.molecule"]
+      register: immich_cache_write
+      changed_when: false
+      failed_when: immich_cache_write.rc != 0

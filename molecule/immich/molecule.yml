@@ -26,9 +26,14 @@ platforms:
     privileged: true
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
+      # The role manages files that the sibling containers must also see.
+      - /var/lib/docker/volumes:/var/lib/docker/volumes
 
 provisioner:
   name: ansible
+  options:
+    # Extra vars override the vaulted role variable, so no Vault password is needed.
+    extra-vars: immichframe_api_key=molecule-test-key-not-a-secret
   playbooks:
     prepare: prepare.yml
   inventory:
