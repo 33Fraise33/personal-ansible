@@ -1,0 +1,28 @@
+---
+- name: Cleanup Arcane test dependencies
+  hosts: all
+  gather_facts: false
+  tasks:
+    - name: Remove Arcane test containers
+      community.docker.docker_container:
+        name: "{{ item }}"
+        state: absent
+      loop:
+        - arcane
+        - arcane-agent
+        - portainer
+        - molecule-arcane-client
+
+    - name: Remove Arcane test data
+      ansible.builtin.file:
+        path: "/var/lib/molecule-arcane/{{ item }}"
+        state: absent
+      loop:
+        - data
+        - agent
+        - enrollment-token
+
+    - name: Remove isolated Arcane network
+      community.docker.docker_network:
+        name: molecule-arcane
+        state: absent

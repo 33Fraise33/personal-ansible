@@ -1,5 +1,5 @@
 ---
-- name: Setup Docker, portainer & watchtower
+- name: Setup Docker and container management
   hosts:
     - tag_docker
   connection: ssh
@@ -7,9 +7,7 @@
   roles:
     - role: docker
       tags: docker
-    - role: portainer
-      tags: portainer
-    - role: wud
-      tags: wud
+    - role: arcane
+      tags: arcane
     - role: cadvisor
       tags: cadvisor

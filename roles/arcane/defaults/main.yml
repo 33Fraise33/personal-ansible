@@ -1,0 +1,5 @@
+---
+arcane_data_path: "{{ docker.dir.config }}/arcane"
+arcane_network: services
+arcane_hostname: arcane.frai.se
+arcane_manager_url: "https://{{ arcane_hostname }}"

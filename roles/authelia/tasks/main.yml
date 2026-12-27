@@ -22,7 +22,8 @@
     that:
       - authelia_oidc_client_secret_salt | default('') | length > 0
     fail_msg: authelia_oidc_client_secret_salt must be supplied through Vault when an OIDC client is enabled.
-  when: authelia_oidc_clients.dawarich is defined or authelia_oidc_clients.wud is defined
+  when: >-
+    authelia_oidc_clients.arcane is defined or authelia_oidc_clients.dawarich is defined
 
 - name: Create authelia config directory
   ansible.builtin.template:
@@ -127,8 +128,6 @@
     state: healthy
     pull: true
     labels:
-      wud.tag.include: '^{{ authelia_major_version }}$'
-      wud.watch.digest: "true"
       traefik.http.routers.authelia.rule: 'Host(`auth.unitix.be`) || Host(`auth.frai.se`)'
       traefik.http.routers.authelia.tls: 'true'
       traefik.http.routers.authelia.tls.certresolver: 'le'

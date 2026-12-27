@@ -103,8 +103,6 @@
       - no-new-privileges:true
     labels:
       traefik.enable: "false"
-      wud.trigger.exclude: "docker.upgradeany"
-      wud.watch.digest: "true"
 
 - name: Setup immich machine learning
   community.docker.docker_container:
@@ -138,8 +136,6 @@
       - no-new-privileges:true
     labels:
       traefik.enable: "false"
-      wud.tag.include: '^{{ immich_version }}{{ "-openvino" if immich_hardware_acceleration else "" }}$'
-      wud.watch.digest: "true"
 
 - name: Setup immich
   community.docker.docker_container:
@@ -176,8 +172,6 @@
     security_opts:
       - no-new-privileges:true
     labels:
-      wud.tag.include: '^{{ immich_version }}$'
-      wud.watch.digest: "true"
       traefik.http.routers.immich.tls: "true"
       traefik.http.routers.immich.tls.certresolver: "le"
       traefik.http.services.immich.loadbalancer.server.port: "2283"

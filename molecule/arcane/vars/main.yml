@@ -1,0 +1,19 @@
+---
+arcane:
+  type: manager
+arcane_data_path: /var/lib/molecule-arcane/data
+arcane_network: molecule-arcane
+arcane_hostname: arcane.test
+arcane_admin_password: Molecule-only-Passw0rd!
+arcane_agent_data_path: /var/lib/molecule-arcane/agent
+authelia_oidc_clients:
+  arcane:
+    client_id: molecule-client-id
+    client_secret: molecule-client-secret
+dns:
+  servers:
+    - 1.1.1.1
+traefik:
+  dco:
+    ip: 192.0.2.125
+    ipv6: 2001:db8::125

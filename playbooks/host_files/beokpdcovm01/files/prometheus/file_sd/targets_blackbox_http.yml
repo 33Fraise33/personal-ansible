@@ -11,9 +11,9 @@
     - https://unifi.unitix.be
 - labels:
     site: "BEOKPDCO"
-    node_name: "Portainer"
+    node_name: "Arcane"
   targets:
-    - https://portainer.frai.se
+    - https://arcane.frai.se
 - labels:
     site: "BEOKPDCO"
     node_name: "n8n"

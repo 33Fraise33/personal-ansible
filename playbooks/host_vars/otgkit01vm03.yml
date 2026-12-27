@@ -1,12 +1,5 @@
 ---
-firewall_filter_input_host:
-  - comment: "Allow Portainer to agent"
-    source:
-      ip: 10.10.40.96/27
-    destination:
-      port: 9001
-      protocol: tcp
-    counter: true
+firewall_filter_input_host: []
 firewall:
   sets: "{{ firewall_sets_all + firewall_sets_internal }}"
   filter:

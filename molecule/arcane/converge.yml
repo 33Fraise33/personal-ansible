@@ -1,0 +1,124 @@
+---
+- name: Converge Arcane role
+  hosts: all
+  gather_facts: false
+  vars_files:
+    - vars/main.yml
+  tasks:
+    # Role vars hold the Vault values and outrank play vars, so override them with facts.
+    - name: Override production secrets with synthetic values
+      ansible.builtin.set_fact:
+        arcane_encryption_key: molecule-only-synthetic-encryption-key
+
+    - name: Deploy the Arcane manager
+      ansible.builtin.include_role:
+        name: arcane
+
+    - name: Inspect the Arcane manager
+      community.docker.docker_container_info:
+        name: arcane
+      register: arcane_manager
+
+    # A generated admin password must be changed before the API can be used.
+    - name: Change the admin password and create an enrollment token
+      ansible.builtin.command:
+        argv:
+          - python3
+          - -c
+          - |
+            import json
+            import pathlib
+            import sys
+            import urllib.error
+            import urllib.request
+
+            base, password = sys.argv[1] + '/api', sys.argv[2]
+            token_file = pathlib.Path('/var/lib/molecule-arcane/enrollment-token')
+            if token_file.exists():
+                sys.exit(0)
+
+            def call(path, payload, token=None):
+                headers = {'Content-Type': 'application/json'}
+                if token:
+                    headers['Authorization'] = f'Bearer {token}'
+                request = urllib.request.Request(base + path, json.dumps(payload).encode(), headers)
+                return json.load(urllib.request.urlopen(request, timeout=30))
+
+            def login(value):
+                return call('/auth/login', {'username': 'arcane', 'password': value})['data']
+
+            initial = pathlib.Path('/var/lib/molecule-arcane/data/initial-admin-password').read_text().strip()
+            session = login(initial)
+            assert session['user']['requiresPasswordChange'], session['user']
+            call('/auth/password', {'currentPassword': initial, 'newPassword': password}, session['token'])
+            join = call('/enrollment-tokens', {'name': 'molecule'}, login(password)['token'])
+            token_file.touch(mode=0o600)
+            token_file.write_text(join['data']['token'])
+          - "http://{{ arcane_manager.container.NetworkSettings.Networks['molecule-arcane'].IPAddress }}:3552"
+          - "{{ arcane_admin_password }}"
+      changed_when: false
+
+    - name: Read the enrollment token
+      ansible.builtin.slurp:
+        src: /var/lib/molecule-arcane/enrollment-token
+      register: arcane_token_file
+      no_log: true
+
+    - name: Use the synthetic enrollment token
+      ansible.builtin.set_fact:
+        arcane_agents_enrollment_token: "{{ arcane_token_file.content | b64decode }}"
+      no_log: true
+
+    - name: Deploy an Arcane agent
+      ansible.builtin.include_role:
+        name: arcane
+      vars:
+        arcane:
+          type: agent
+        arcane_data_path: "{{ arcane_agent_data_path }}"
+        arcane_manager_url: "http://{{ arcane_manager.container.NetworkSettings.Networks['molecule-arcane'].IPAddress }}:3552"
+
+    - name: Pause for Arcane runtime inspection
+      ansible.builtin.pause:
+        seconds: 20
+
+    - name: Inspect Arcane runtime logs
+      ansible.builtin.command:
+        argv:
+          - python3
+          - -c
+          - |
+            import docker
+            import sys
+            print(docker.from_env().containers.get(sys.argv[1]).logs().decode())
+          - "{{ item }}"
+      loop:
+        - arcane
+        - arcane-agent
+      register: arcane_runtime_logs
+      changed_when: false
+
+    - name: Show Arcane runtime logs
+      ansible.builtin.debug:
+        msg: "{{ item.stdout_lines }}"
+      loop: "{{ arcane_runtime_logs.results }}"
+      loop_control:
+        label: "{{ item.item }}"
+
+    # Arcane colours its levels, so strip the escape codes before matching.
+    # The inotify notice is logged unconditionally on Linux. On enrollment the
+    # manager syncs to a new agent just before its tunnel is up, then retries once
+    # it connects; verify checks that the agent ends up online.
+    - name: Assert Arcane has no warnings or errors
+      ansible.builtin.assert:
+        that:
+          - arcane_log_problems | length == 0
+        fail_msg: "{{ arcane_log_problems }}"
+      vars:
+        arcane_log_problems: >-
+          {{ arcane_runtime_logs.results | map(attribute='stdout_lines') | flatten
+          | map('regex_replace', '\x1b\[[0-9;]*m', '')
+          | select('search', ' (WRN|ERR|FTL) |[Pp]anic|[Tt]raceback')
+          | reject('search', 'Projects filesystem watcher is monitoring directories recursively')
+          | reject('search', 'Failed to sync resources to environment .*reason=\"environment pairing\".*agent is not connected')
+          | list }}

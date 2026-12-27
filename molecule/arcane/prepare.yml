@@ -1,0 +1,48 @@
+---
+- name: Prepare Arcane dependencies
+  hosts: all
+  gather_facts: false
+  tasks:
+    - name: Install Docker SDK dependencies
+      ansible.builtin.apt:
+        name:
+          - python3-docker
+          - python3-requests
+        state: present
+        update_cache: true
+
+    # The role manages these names on the shared Docker daemon.
+    - name: Look for containers that the test would replace
+      community.docker.docker_container_info:
+        name: "{{ item }}"
+      loop:
+        - arcane
+        - arcane-agent
+        - portainer
+      register: arcane_existing
+
+    - name: Refuse to touch containers that do not belong to this test
+      ansible.builtin.assert:
+        that:
+          - >-
+            not item.exists
+            or item.container.Config.Labels['molecule.scenario'] | default('') == 'arcane'
+            or 'molecule-arcane' in item.container.NetworkSettings.Networks
+        fail_msg: "Container {{ item.item }} already exists outside this scenario."
+      loop: "{{ arcane_existing.results }}"
+      loop_control:
+        label: "{{ item.item }}"
+
+    - name: Create isolated Arcane network
+      community.docker.docker_network:
+        name: molecule-arcane
+        driver: bridge
+
+    - name: Start a stand-in for the Portainer server
+      community.docker.docker_container:
+        name: portainer
+        image: alpine:latest
+        command: sleep infinity
+        state: started
+        labels:
+          molecule.scenario: arcane

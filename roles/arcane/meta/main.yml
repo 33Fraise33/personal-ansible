@@ -1,0 +1,12 @@
+---
+galaxy_info:
+  role_name: arcane
+  author: 33Fraise33
+  description: Deploy the Arcane Docker management UI.
+  license: MIT
+  min_ansible_version: "2.15"
+  platforms:
+    - name: Debian
+      versions:
+        - trixie
+dependencies: []

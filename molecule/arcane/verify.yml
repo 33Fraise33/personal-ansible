@@ -1,0 +1,171 @@
+---
+- name: Verify Arcane deployment
+  hosts: all
+  gather_facts: false
+  vars_files:
+    - vars/main.yml
+  tasks:
+    - name: Gather Arcane service UID and GID
+      ansible.builtin.getent:
+        database: passwd
+        key: arcane
+
+    - name: Inspect Arcane and the replaced Portainer server
+      community.docker.docker_container_info:
+        name: "{{ item }}"
+      loop:
+        - arcane
+        - arcane-agent
+        - portainer
+      register: arcane_containers
+
+    - name: Assert Arcane container configuration
+      ansible.builtin.assert:
+        that:
+          - container.State.Status == 'running'
+          - container.State.Health.Status == 'healthy'
+          - container.Config.Image == 'ghcr.io/getarcaneapp/manager:v3'
+          - container.HostConfig.CgroupnsMode == 'host'
+          - container.HostConfig.RestartPolicy.Name == 'always'
+          - "'molecule-arcane' in container.NetworkSettings.Networks"
+          - container.Config.Labels['traefik.http.routers.arcane.rule'] == 'Host(`arcane.test`)'
+          - container.Config.Labels['traefik.http.services.arcane.loadbalancer.server.port'] == '3552'
+          - container.Config.Env is contains('PUID=' ~ ansible_facts.getent_passwd['arcane'][1])
+          - container.Config.Env is contains('PGID=' ~ ansible_facts.getent_passwd['arcane'][2])
+          - container.Config.Env is contains('ARCANE_APP_URL=https://arcane.test')
+          - container.Config.Env is contains('ARCANE_TRUSTED_PROXIES=192.0.2.125/32,2001:db8::125/128')
+          - >-
+            (container.Mounts | selectattr('Destination', 'equalto', '/app/data') |
+            map(attribute='Source') | first) == arcane_data_path
+          - not arcane_containers.results[2].exists
+      vars:
+        container: "{{ arcane_containers.results[0].container }}"
+
+    - name: Assert Arcane agent configuration
+      ansible.builtin.assert:
+        that:
+          - container.State.Health.Status == 'healthy'
+          - container.Config.Image == 'ghcr.io/getarcaneapp/agent:v3'
+          - container.HostConfig.RestartPolicy.Name == 'always'
+          - container.HostConfig.NetworkMode == 'host'
+          - container.HostConfig.CgroupnsMode == 'host'
+          - container.HostConfig.Init
+          - container.HostConfig.PortBindings | default({}, true) | length == 0
+          - container.Config.Labels['traefik.enable'] == 'false'
+          - container.Config.Env is contains('ARCANE_AGENT=true')
+          - container.Config.Env is contains('ARCANE_AGENT_TRANSPORT=websocket')
+          - container.Config.Env is contains('PUID=' ~ ansible_facts.getent_passwd['arcane'][1])
+          - >-
+            (container.Mounts | selectattr('Destination', 'equalto', '/app/data') |
+            map(attribute='Source') | first) == arcane_agent_data_path
+      vars:
+        container: "{{ arcane_containers.results[1].container }}"
+
+    - name: Inspect the Arcane process
+      community.docker.docker_container:
+        name: molecule-arcane-client
+        image: alpine:latest
+        pid_mode: container:arcane
+        command: cat /proc/1/status
+        detach: false
+        cleanup: true
+      register: arcane_process
+      changed_when: false
+
+    - name: Assert Arcane dropped root privileges
+      ansible.builtin.assert:
+        that:
+          - >-
+            arcane_process.container.Output is
+            search('Uid:(\\s+' ~ ansible_facts.getent_passwd['arcane'][1] ~ '){4}\\n')
+          - >-
+            arcane_process.container.Output is
+            search('Gid:(\\s+' ~ ansible_facts.getent_passwd['arcane'][2] ~ '){4}\\n')
+
+    - name: Exercise the Arcane API
+      block:
+        - name: Start an API client on the Arcane network
+          community.docker.docker_container:
+            name: molecule-arcane-client
+            image: python:3.13-alpine
+            command: sleep infinity
+            state: started
+            networks:
+              - name: molecule-arcane
+
+        - name: Check login, Docker access, update policy and OIDC
+          community.docker.docker_container_exec:
+            container: molecule-arcane-client
+            argv:
+              - python
+              - -c
+              - |
+                import json
+                import os
+                import urllib.request
+
+                base = 'http://arcane:3552/api'
+
+                def call(path, payload=None, token=None):
+                    headers = {'Content-Type': 'application/json'}
+                    if token:
+                        headers['Authorization'] = f'Bearer {token}'
+                    data = None if payload is None else json.dumps(payload).encode()
+                    request = urllib.request.Request(base + path, data=data, headers=headers)
+                    return json.load(urllib.request.urlopen(request, timeout=30))
+
+                def login(password):
+                    return call('/auth/login', {'username': 'arcane', 'password': password})['data']
+
+                token = login(os.environ['ADMIN_PASSWORD'])['token']
+
+                containers = call('/agents/0/containers?limit=100', token=token)
+                names = [name for item in containers['data'] for name in item['names']]
+                assert 'arcane' in names, names
+
+                settings = {item['key']: item for item in call('/agents/0/settings', token=token)['settings']}
+                expected = {
+                    'pollingEnabled': 'true',
+                    'pollingInterval': '0 4 * * *',
+                    'autoUpdate': 'true',
+                    'autoUpdateInterval': '33 4 * * *',
+                    'autoUpdateDelay': '0',
+                    'pruneAfterUpdating': 'true',
+                    'autoHealEnabled': 'true',
+                }
+                for key, value in expected.items():
+                    assert settings[key]['value'] == value, settings[key]
+                    assert settings[key]['locked'], settings[key]
+
+                oidc = call('/oidc/config')
+                assert oidc['clientId'] == 'molecule-client-id', oidc
+                assert oidc['issuerUrl'] == 'https://auth.frai.se', oidc
+                assert oidc['redirectUri'] == 'https://arcane.test/auth/oidc/callback', oidc
+                assert 'groups' in oidc['scopes'].split(), oidc
+
+                mappings = call('/oidc/mappings', token=token)['data']
+                assert [(item['claimValue'], item['roleId']) for item in mappings] == [
+                    ('arcane_admins', 'role_admin')], mappings
+                agents = call('/agents?limit=100', token=token)['data']
+                remote = [item for item in agents if item['id'] != '0']
+                assert len(remote) == 1 and remote[0]['status'] == 'online', agents
+                agent = f"/agents/{remote[0]['id']}"
+
+                containers = call(agent + '/containers?limit=100', token=token)
+                names = [name for item in containers['data'] for name in item['names']]
+                assert 'arcane-agent' in names, names
+
+                # The update policy is per agent and comes from the agent's environment.
+                settings = {item['key']: item for item in call(agent + '/settings', token=token)['settings']}
+                for key, value in expected.items():
+                    assert settings[key]['value'] == value, settings[key]
+                print('API checks passed')
+            env:
+              ADMIN_PASSWORD: "{{ arcane_admin_password }}"
+          register: arcane_api
+          changed_when: false
+      always:
+        - name: Remove the API client
+          community.docker.docker_container:
+            name: molecule-arcane-client
+            state: absent

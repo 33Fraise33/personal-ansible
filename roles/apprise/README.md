@@ -1,8 +1,8 @@
 # Apprise
 
-Deploys `caronc/apprise:2` on the services network behind Traefik. WUD is
-restricted to the `2` tag. This allows updates within major version 2; it does
-not pin an immutable image digest.
+Deploys `caronc/apprise:2` on the services network behind Traefik. Arcane
+follows the `2` tag, which allows updates within major version 2; it does not
+pin an immutable image digest.
 
 ## Configuration and secrets
 
