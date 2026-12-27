@@ -5,16 +5,17 @@
   vars:
     docker:
       dir:
-        config: /tmp/molecule-immichframe-config
+        config: /var/lib/docker/volumes/molecule-immichframe-files/_data
     immich_network: molecule-immichframe
-    immichframe_container_name: molecule-immichframe
     immichframe_server_url: http://molecule-immichframe-api:2283
-    immichframe_api_key: molecule-test-key-not-a-secret
   tasks:
     - name: Deploy ImmichFrame
       ansible.builtin.import_role:
         name: immich
         tasks_from: immichframe
+      vars:
+        # Task vars override the vaulted role variable.
+        immichframe_api_key: molecule-test-key-not-a-secret
 
     - name: Pause for ImmichFrame runtime inspection
       ansible.builtin.pause:
@@ -25,7 +26,7 @@
         argv:
           - docker
           - logs
-          - molecule-immichframe
+          - immichframe
       delegate_to: localhost
       become: false
       register: immichframe_startup_logs
@@ -35,10 +36,11 @@
       ansible.builtin.debug:
         msg: "{{ immichframe_startup_logs.stdout_lines + immichframe_startup_logs.stderr_lines }}"
 
+    # DataProtection keys are ephemeral by design: the admin UI is disabled.
     - name: Reject ImmichFrame runtime warnings and errors
       ansible.builtin.assert:
         that:
           - >-
             (immichframe_startup_logs.stdout ~ immichframe_startup_logs.stderr)
-            is not regex('(?im)(warn|fail|crit|error):')
+            is not regex('(?im)(warn|fail|crit|error): (?!Microsoft\.AspNetCore\.DataProtection\.)')
           - "'The file is the source of truth' in immichframe_startup_logs.stdout"

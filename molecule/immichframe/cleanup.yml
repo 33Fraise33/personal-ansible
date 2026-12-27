@@ -8,12 +8,12 @@
         name: "{{ item }}"
         state: absent
       loop:
-        - molecule-immichframe
+        - immichframe
         - molecule-immichframe-api
 
-    - name: Remove ImmichFrame test configuration
-      ansible.builtin.file:
-        path: /tmp/molecule-immichframe-config/immichframe
+    - name: Remove ImmichFrame test files
+      community.docker.docker_volume:
+        name: molecule-immichframe-files
         state: absent
 
     - name: Remove ImmichFrame test network

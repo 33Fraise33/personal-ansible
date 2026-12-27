@@ -5,7 +5,7 @@
   vars:
     docker:
       dir:
-        config: /tmp/molecule-immich-config
+        config: /var/lib/docker/volumes/molecule-immich-files/_data/config
     dns_servers:
       adguard:
         home:
@@ -15,13 +15,13 @@
           ip: 127.0.0.1
           ipv6: ::1
     immich_hardware_acceleration: false
-    immich_library_path: /tmp/molecule-immich-library
+    immich_library_path: /var/lib/docker/volumes/molecule-immich-files/_data/library
     immich_network: molecule-services
     immich_postgres_password: molecule-immich-password
   pre_tasks:
     - name: Create Immich test library
       ansible.builtin.file:
-        path: /tmp/molecule-immich-library
+        path: /var/lib/docker/volumes/molecule-immich-files/_data/library
         state: directory
         mode: "0755"
   roles:

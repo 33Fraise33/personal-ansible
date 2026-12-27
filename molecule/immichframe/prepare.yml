@@ -11,6 +11,11 @@
         state: present
         update_cache: true
 
+    # A volume keeps file ownership intact, which macOS bind mounts do not.
+    - name: Create a volume for role-managed test files
+      community.docker.docker_volume:
+        name: molecule-immichframe-files
+
     - name: Create ImmichFrame test network
       community.docker.docker_network:
         name: molecule-immichframe
@@ -35,7 +40,7 @@
                         self.send_error(404)
                         return
                     body = json.dumps({
-                        "major": 3, "minor": 3, "patch": 0,
+                        "major": 4, "minor": 0, "patch": 0,
                         "prerelease": None, "buildMetadata": None
                     }).encode()
                     self.send_response(200)
