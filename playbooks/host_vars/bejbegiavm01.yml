@@ -64,8 +64,6 @@ docker:
   # Wait for i915 to create the render node used by Immich containers.
   startup_device_paths:
     - /dev/dri/renderD128
-    # The Thread radio used by the otbr container.
-    - /dev/serial/by-id/usb-Nabu_Casa_ZBT-2_1C29043DB2F0-if00
   networks:
     monitoring:
       type: ipvlan
