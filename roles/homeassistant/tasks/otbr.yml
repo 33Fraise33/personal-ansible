@@ -1,9 +1,10 @@
 # setup the OpenThread Border Router with a docker container
 # container from: https://openthread.io/guides/border-router/docker
 ---
-- name: OTBR - Accept router advertisements on the infrastructure interface while forwarding
+# Slashes keep the dot in a VLAN interface name such as ens19.52 intact.
+- name: OTBR - Accept router advertisements on the Matter interface while forwarding
   ansible.posix.sysctl:
-    name: "net.ipv6.conf.{{ ansible_facts['default_ipv4']['interface'] }}.{{ item.name }}"
+    name: "net/ipv6/conf/{{ matter_interface }}/{{ item.name }}"
     value: "{{ item.value }}"
     state: present
     sysctl_file: /etc/sysctl.d/60-otbr.conf
@@ -11,13 +12,35 @@
   loop:
     - { name: accept_ra, value: 2 }
     - { name: accept_ra_rt_info_max_plen, value: 64 }
+    - { name: accept_ra_defrtr, value: 0 }
 
 - name: OTBR - Create a volume for persistent data
   community.docker.docker_volume:
     name: data_otbr
 
-# Runs as root on the host network: it manages the wpan0 interface, routes and
-# firewall rules of the host.
+- name: OTBR - Create config directory
+  ansible.builtin.file:
+    path: "{{ docker.dir.config }}/otbr"
+    state: directory
+    mode: "0755"
+    owner: root
+    group: root
+
+# The image adds its own iptables rules to the host. Our nftables rules are the
+# only firewall policy, so iptables and ip6tables are replaced by this stub. It
+# must fail: the finish script keeps deleting a rule while checking it succeeds.
+- name: OTBR - Create the iptables stub
+  ansible.builtin.copy:
+    dest: "{{ docker.dir.config }}/otbr/iptables-stub"
+    content: |
+      #!/bin/sh
+      exit 1
+    mode: "0755"
+    owner: root
+    group: root
+
+# Runs as root on the host network: it manages the wpan0 interface and the
+# routes of the host.
 - name: OTBR - Setup OpenThread Border Router docker container
   community.docker.docker_container:
     name: otbr
@@ -30,10 +53,13 @@
       - "/dev/net/tun:/dev/net/tun"
     volumes:
       - "data_otbr:/data"
+      # /usr/local/sbin comes before /usr/sbin in the PATH of the s6 services.
+      - "{{ docker.dir.config }}/otbr/iptables-stub:/usr/local/sbin/iptables:ro"
+      - "{{ docker.dir.config }}/otbr/iptables-stub:/usr/local/sbin/ip6tables:ro"
     env:
       TZ: "Europe/Brussels"
       OT_RCP_DEVICE: "spinel+hdlc+uart:///dev/ttyACM0?uart-baudrate=460800&uart-flow-control"
-      OT_INFRA_IF: "{{ ansible_facts['default_ipv4']['interface'] }}"
+      OT_INFRA_IF: "{{ matter_interface }}"
       OT_THREAD_IF: wpan0
       OT_LOG_LEVEL: "4"
       # Home Assistant connects to this API. It has no authentication and is
@@ -47,7 +73,6 @@
       timeout: 10s
       retries: 3
       start_period: 30s
-    restart: true
     restart_policy: always
     state: healthy
     healthy_wait_timeout: 180

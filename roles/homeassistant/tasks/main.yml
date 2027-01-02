@@ -61,6 +61,10 @@
   ansible.builtin.import_tasks: otbr.yml
   tags: thread,otbr
 
+- name: Include Matter server tasks
+  ansible.builtin.import_tasks: matter.yml
+  tags: matter,matter-server
+
 - name: Include zwave tasks
   ansible.builtin.import_tasks: zwave.yml
   tags: zwave,zwavejs

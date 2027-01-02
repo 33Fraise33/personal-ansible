@@ -1,0 +1,67 @@
+---
+- name: Verify the Matter server
+  hosts: all
+  gather_facts: true
+  tasks:
+    - name: Inspect the container
+      community.docker.docker_container_info:
+        name: matter-server
+      register: matter
+
+    - name: Look up the service user
+      ansible.builtin.getent:
+        database: passwd
+        key: matter
+
+    - name: Assert the container is healthy and configured
+      ansible.builtin.assert:
+        that:
+          - matter.container.State.Health.Status == 'healthy'
+          - matter.container.HostConfig.NetworkMode == 'host'
+          - matter.container.HostConfig.RestartPolicy.Name == 'always'
+          - not matter.container.HostConfig.Privileged
+          - matter.container.Config.User == uid ~ ':' ~ gid
+          - "'PRIMARY_INTERFACE=' ~ ansible_facts['default_ipv4']['interface'] in matter.container.Config.Env"
+          - "'LISTEN_ADDRESS=' ~ ansible_facts['default_ipv4']['address'] in matter.container.Config.Env"
+      vars:
+        uid: "{{ ansible_facts['getent_passwd']['matter'][1] }}"
+        gid: "{{ ansible_facts['getent_passwd']['matter'][2] }}"
+
+    - name: Check the data directory
+      ansible.builtin.find:
+        paths: /var/lib/molecule-matter/matter-server
+        file_type: any
+        hidden: true
+      register: matter_data
+
+    - name: Assert the server persisted data as the service user
+      ansible.builtin.assert:
+        that:
+          - matter_data.files | length > 0
+          - >-
+            matter_data.files | map(attribute='uid') | unique
+            == [ansible_facts['getent_passwd']['matter'][1] | int]
+
+    - name: Request the HTTP endpoint
+      ansible.builtin.uri:
+        url: "http://{{ ansible_facts['default_ipv4']['address'] }}:5580/"
+
+    - name: Read the server information over the WebSocket API
+      community.docker.docker_container_exec:
+        container: matter-server
+        argv:
+          - node
+          - -e
+          - |
+            const socket = new WebSocket("ws://{{ ansible_facts['default_ipv4']['address'] }}:5580/ws");
+            socket.onmessage = (event) => { console.log(event.data); process.exit(0); };
+            socket.onerror = () => process.exit(1);
+            setTimeout(() => process.exit(1), 10000);
+      register: matter_websocket
+      changed_when: false
+
+    - name: Assert the WebSocket API answers
+      ansible.builtin.assert:
+        that:
+          - matter_websocket.rc == 0
+          - "'schema_version' in matter_websocket.stdout"

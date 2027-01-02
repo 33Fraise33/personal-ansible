@@ -1,0 +1,14 @@
+---
+- name: Converge the Matter server tasks
+  hosts: all
+  gather_facts: true
+  vars:
+    docker:
+      dir:
+        config: /var/lib/molecule-matter
+    matter_interface: "{{ ansible_facts['default_ipv4']['interface'] }}"
+  tasks:
+    - name: Deploy the Matter server
+      ansible.builtin.include_role:
+        name: homeassistant
+        tasks_from: matter
