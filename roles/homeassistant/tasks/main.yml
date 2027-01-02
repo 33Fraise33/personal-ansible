@@ -56,6 +56,7 @@
       traefik.http.routers.homeassistant.tls: "true"
       traefik.http.routers.homeassistant.tls.certresolver: "le"
       traefik.http.services.homeassistant.loadbalancer.server.port: "8123"
+  tags: ha,base
 
 - name: Include Thread border router tasks
   ansible.builtin.import_tasks: otbr.yml
