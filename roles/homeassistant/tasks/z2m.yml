@@ -33,9 +33,16 @@
       - "/run/udev:/run/udev:ro"
     devices:
       - "/dev/serial/by-id/usb-Silicon_Labs_Sonoff_Zigbee_3.0_USB_Dongle_Plus_0001-if00-port0:/dev/ttyACM0"
+    healthcheck:
+      test: [CMD, wget, -q, -O, /dev/null, "http://127.0.0.1:8080/"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
     restart: true
     restart_policy: always
-    state: started
+    state: healthy
+    healthy_wait_timeout: 300
     pull: true
     labels:
       traefik.http.routers.z2m.rule: "Host(`z2m.frai.se`)"
