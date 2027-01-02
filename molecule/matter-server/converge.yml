@@ -6,6 +6,9 @@
     docker:
       dir:
         config: /var/lib/molecule-matter
+    dns:
+      servers:
+        - 1.1.1.1
   tasks:
     - name: Deploy the Matter server
       ansible.builtin.include_role:

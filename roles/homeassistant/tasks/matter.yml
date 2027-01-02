@@ -28,6 +28,7 @@
     image: ghcr.io/matter-js/matterjs-server:stable
     user: "{{ ansible_facts['getent_passwd']['matter'][1] }}:{{ ansible_facts['getent_passwd']['matter'][2] }}"
     network_mode: host
+    dns_servers: "{{ dns.servers }}"
     volumes:
       - "{{ docker.dir.config }}/matter-server:/data"
     env:
