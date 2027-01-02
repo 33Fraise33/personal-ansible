@@ -1,0 +1,27 @@
+---
+- name: Prepare Matter server dependencies
+  hosts: all
+  gather_facts: false
+  tasks:
+    - name: Install Docker SDK dependencies
+      ansible.builtin.apt:
+        name:
+          - python3-docker
+          - python3-requests
+        state: present
+        update_cache: true
+
+    # The role manages this name on the shared Docker daemon.
+    - name: Look for a container that the test would replace
+      community.docker.docker_container_info:
+        name: matter-server
+      register: matter_existing
+
+    - name: Refuse to touch a container that does not belong to this test
+      ansible.builtin.assert:
+        that:
+          - >-
+            not matter_existing.exists
+            or '/var/lib/molecule-matter/matter-server'
+            in matter_existing.container.Mounts | map(attribute='Source')
+        fail_msg: Container matter-server already exists outside this scenario.

@@ -261,6 +261,7 @@
   - condition: climate.is_on
     target:
       device_id: 0c668622cb9fe243e72fec2be7ab6d11
+
     options:
       behavior: any
   actions:
@@ -327,7 +328,9 @@
   - action: switch.turn_off
     metadata: {}
     target:
-      device_id: 1d79eaffcd72b56faab4de64d57ea764
+      device_id:
+      - 1d79eaffcd72b56faab4de64d57ea764
+      - 44027f1b9ae85a6ca49ea31d2f9085b2
     data: {}
   - action: media_player.turn_off
     metadata: {}
@@ -356,11 +359,8 @@
   description: Send print details, model preview, and an illuminated finished-print
     photo.
   triggers:
-  - trigger: event
-    event_type: bambu_lab_event
-    event_data:
-      device_id: 93f2fd7f7562664f61d9622320ae65b4
-      type: event_print_finished
+  - trigger: time
+    at: sensor.server_room_bambu_unitix_end_time
   actions:
   - variables:
       stamp: '{{ now().strftime(''%Y%m%d-%H%M%S-%f'') }}'
@@ -384,7 +384,9 @@
         ''off'') }}'
       preview_available: '{{ has_value(''image.server_room_bambu_unitix_cover_image'')
         }}'
-  - if: '{{ light_was_off }}'
+  - if:
+    - condition: template
+      value_template: '{{ light_was_off }}'
     then:
     - action: light.turn_on
       continue_on_error: true
@@ -398,13 +400,17 @@
       entity_id: camera.server_room_bambu_unitix_camera
     data:
       filename: /media/unitix-photo-{{ stamp }}.jpg
-  - if: '{{ light_was_off }}'
+  - if:
+    - condition: template
+      value_template: '{{ light_was_off }}'
     then:
     - action: light.turn_off
       continue_on_error: true
       target:
         entity_id: light.server_room_bambu_unitix_chamber_light
-  - if: '{{ preview_available }}'
+  - if:
+    - condition: template
+      value_template: '{{ preview_available }}'
     then:
     - action: image.snapshot
       continue_on_error: true
@@ -425,8 +431,78 @@
         \ 'model_view_path': ('/media/local/unitix-model-' ~ stamp ~ '.png') if preview_available
         else none\n} | to_json }}"
     response_variable: result
-  - if: '{{ result.status < 200 or result.status >= 300 }}'
+  - if:
+    - condition: template
+      value_template: '{{ result.status < 200 or result.status >= 300 }}'
     then:
     - stop: n8n did not accept the P3C print-finished event.
       error: true
   mode: single
+- id: '1797682037827'
+  alias: 'PIR: Berging'
+  description: ''
+  triggers:
+  - entity_id:
+    - binary_sensor.motion_sensor_motion_detection_3
+    to:
+    trigger: state
+  conditions: []
+  actions:
+  - choose:
+    - conditions:
+      - condition: state
+        entity_id: binary_sensor.motion_sensor_motion_detection_3
+        state:
+        - 'on'
+      sequence:
+      - action: light.turn_on
+        metadata: {}
+        target:
+          entity_id: light.berging
+        data: {}
+    default:
+    - action: light.turn_off
+      metadata: {}
+      target:
+        entity_id: light.berging
+      data: {}
+  mode: single
+- id: hp_laserjet_remember_levels
+  alias: 'HP LaserJet: remember toner & drum levels'
+  description: Stores the last known toner/drum % so the dashboard keeps showing them
+    while the printer is switched off.
+  triggers:
+  - trigger: state
+    entity_id: sensor.hp_laserjet_pro_m148_m149_black_cartridge_hp_cf294x
+    id: toner
+  - trigger: state
+    entity_id: sensor.hp_laserjet_pro_m148_m149_imaging_drum_hp_cf232a
+    id: drum
+  - trigger: homeassistant
+    event: start
+    id: start
+  conditions: []
+  actions:
+  - if:
+    - condition: template
+      value_template: '{{ is_number(states(''sensor.hp_laserjet_pro_m148_m149_black_cartridge_hp_cf294x''))
+        }}'
+    then:
+    - action: input_number.set_value
+      target:
+        entity_id: input_number.hp_laserjet_toner
+      data:
+        value: '{{ states(''sensor.hp_laserjet_pro_m148_m149_black_cartridge_hp_cf294x'')
+          | float }}'
+  - if:
+    - condition: template
+      value_template: '{{ is_number(states(''sensor.hp_laserjet_pro_m148_m149_imaging_drum_hp_cf232a''))
+        }}'
+    then:
+    - action: input_number.set_value
+      target:
+        entity_id: input_number.hp_laserjet_drum
+      data:
+        value: '{{ states(''sensor.hp_laserjet_pro_m148_m149_imaging_drum_hp_cf232a'')
+          | float }}'
+  mode: queued

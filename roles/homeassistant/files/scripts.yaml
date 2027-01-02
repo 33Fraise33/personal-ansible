@@ -32,3 +32,43 @@ aircogianni:
     data: {}
   alias: AircoGianni
   description: ''
+floor_lights:
+  alias: Floor lights on/off
+  description: Turns all lights on a floor (or a list of areas) on or off. Lights
+    with the label 'Exclude from floor switch' are skipped.
+  icon: mdi:home-lightbulb-outline
+  mode: parallel
+  fields:
+    floor:
+      name: Floor
+      required: false
+      selector:
+        floor: {}
+    area_ids:
+      name: Areas (overrides floor)
+      required: false
+      selector:
+        area:
+          multiple: true
+    state:
+      name: State
+      required: true
+      default: 'off'
+      selector:
+        select:
+          options:
+          - 'on'
+          - 'off'
+  sequence:
+  - variables:
+      area_list: '{{ area_ids if area_ids is defined and area_ids else (floor_areas(floor)
+        if floor is defined and floor else []) }}'
+      lights: '{% set ns = namespace(l=[]) %}{% for a in area_list %}{% set ns.l =
+        ns.l + (area_entities(a) | select(''match'', ''light\\.'') | list) %}{% endfor
+        %}{{ ns.l | unique | reject(''in'', label_entities(''exclude_from_floor_switch''))
+        | list }}'
+  - condition: template
+    value_template: '{{ lights | count > 0 }}'
+  - action: light.turn_{{ 'on' if state == 'on' else 'off' }}
+    target:
+      entity_id: '{{ lights }}'

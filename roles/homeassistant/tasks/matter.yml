@@ -1,0 +1,45 @@
+# setup the Matter server with a docker container
+# container from: https://github.com/matter-js/matterjs-server/blob/main/docs/docker.md
+---
+- name: Matter - Create a dedicated system user
+  ansible.builtin.user:
+    name: matter
+    system: true
+    create_home: false
+    shell: /usr/sbin/nologin
+
+- name: Matter - Look up the user ids
+  ansible.builtin.getent:
+    database: passwd
+    key: matter
+
+# Holds the fabric credentials: losing it means pairing every device again.
+- name: Matter - Create data directory
+  ansible.builtin.file:
+    path: "{{ docker.dir.config }}/matter-server"
+    state: directory
+    mode: "0750"
+    owner: matter
+    group: matter
+
+- name: Matter - Setup Matter server docker container
+  community.docker.docker_container:
+    name: matter-server
+    image: ghcr.io/matter-js/matterjs-server:stable
+    user: "{{ ansible_facts['getent_passwd']['matter'][1] }}:{{ ansible_facts['getent_passwd']['matter'][2] }}"
+    network_mode: host
+    dns_servers: "{{ dns.servers }}"
+    volumes:
+      - "{{ docker.dir.config }}/matter-server:/data"
+    env:
+      TZ: "Europe/Brussels"
+      PRIMARY_INTERFACE: "{{ matter_interface }}"
+      # Home Assistant connects to this API. It has no authentication and is
+      # restricted by the host firewall.
+      LISTEN_ADDRESS: "{{ homeassistant_api_address }}"
+      PORT: "5580"
+    restart_policy: always
+    # The image ships its own health check.
+    state: healthy
+    healthy_wait_timeout: 300
+    pull: true

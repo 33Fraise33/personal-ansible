@@ -1,0 +1,20 @@
+---
+- name: Converge the Matter server tasks
+  hosts: all
+  gather_facts: true
+  vars:
+    docker:
+      dir:
+        config: /var/lib/molecule-matter
+    dns:
+      servers:
+        - 1.1.1.1
+  tasks:
+    - name: Deploy the Matter server
+      ansible.builtin.include_role:
+        name: homeassistant
+        tasks_from: matter
+      vars:
+        # Task vars outrank the role's VLAN interface.
+        matter_interface: "{{ ansible_facts['default_ipv4']['interface'] }}"
+        homeassistant_api_address: "::1"

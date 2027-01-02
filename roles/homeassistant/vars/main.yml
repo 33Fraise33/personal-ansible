@@ -133,3 +133,10 @@ homeassistant_n8n_bambu_header_auth: !vault |
   64323037313939313662356638636536646132383266313562663335306133346462333863323839
   61396233303366393362633433393165386432656261343234656637313634313062623161373461
   653530633839616565336164666136326364
+
+# VLAN 52, used by the Thread border router and the Matter server.
+matter_interface: ens19.52
+
+# The VM's default IPv6 address, where Home Assistant reaches the OTBR and
+# Matter server APIs.
+homeassistant_api_address: "{{ ansible_facts['default_ipv6']['address'] }}"
