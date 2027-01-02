@@ -46,6 +46,7 @@
     name: otbr
     image: openthread/border-router:latest
     network_mode: host
+    dns_servers: "{{ dns.servers }}"
     capabilities:
       - NET_ADMIN
     devices:

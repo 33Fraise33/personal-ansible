@@ -12,11 +12,7 @@
     image: ghcr.io/zwave-js/zwave-js-ui:latest
     networks:
       - name: services
-    dns_servers:
-      - "{{ dns_servers.adguard.home.ipv6 }}"
-      - "{{ dns_servers.adguard.home.ip }}"
-      - "{{ dns_servers.adguard.dco.ipv6 }}"
-      - "{{ dns_servers.adguard.dco.ip }}"
+    dns_servers: "{{ dns.servers }}"
     volumes:
       - "data_zwavejs:/usr/src/app/store"
     devices:
