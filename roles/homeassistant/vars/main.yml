@@ -136,3 +136,6 @@ homeassistant_n8n_bambu_header_auth: !vault |
 
 # VLAN 52, used by the Thread border router and the Matter server.
 matter_interface: ens19.52
+
+# The VM's address for the OTBR and Matter server APIs used by Home Assistant.
+homeassistant_api_address: "{{ ansible_facts['default_ipv6']['address'] }}"

@@ -35,7 +35,7 @@
       PRIMARY_INTERFACE: "{{ matter_interface }}"
       # Home Assistant connects to this API. It has no authentication and is
       # restricted by the host firewall.
-      LISTEN_ADDRESS: "{{ ansible_facts['default_ipv4']['address'] }}"
+      LISTEN_ADDRESS: "{{ homeassistant_api_address }}"
       PORT: "5580"
     restart_policy: always
     # The image ships its own health check.

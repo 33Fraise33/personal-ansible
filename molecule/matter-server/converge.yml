@@ -14,3 +14,4 @@
       vars:
         # Task vars outrank the role's VLAN interface.
         matter_interface: "{{ ansible_facts['default_ipv4']['interface'] }}"
+        homeassistant_api_address: "::1"

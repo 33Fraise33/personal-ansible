@@ -64,7 +64,7 @@
       OT_LOG_LEVEL: "4"
       # Home Assistant connects to this API. It has no authentication and is
       # restricted by the host firewall.
-      OT_REST_LISTEN_ADDR: "{{ ansible_facts['default_ipv4']['address'] }}"
+      OT_REST_LISTEN_ADDR: "{{ homeassistant_api_address }}"
       OT_REST_LISTEN_PORT: "8081"
     healthcheck:
       # Checks that the agent answers; a new install has no Thread network yet.

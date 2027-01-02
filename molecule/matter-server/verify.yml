@@ -22,7 +22,7 @@
           - not matter.container.HostConfig.Privileged
           - matter.container.Config.User == uid ~ ':' ~ gid
           - "'PRIMARY_INTERFACE=' ~ ansible_facts['default_ipv4']['interface'] in matter.container.Config.Env"
-          - "'LISTEN_ADDRESS=' ~ ansible_facts['default_ipv4']['address'] in matter.container.Config.Env"
+          - "'LISTEN_ADDRESS=::1' in matter.container.Config.Env"
       vars:
         uid: "{{ ansible_facts['getent_passwd']['matter'][1] }}"
         gid: "{{ ansible_facts['getent_passwd']['matter'][2] }}"
@@ -44,7 +44,7 @@
 
     - name: Request the HTTP endpoint
       ansible.builtin.uri:
-        url: "http://{{ ansible_facts['default_ipv4']['address'] }}:5580/"
+        url: "http://[::1]:5580/"
 
     - name: Read the server information over the WebSocket API
       community.docker.docker_container_exec:
@@ -53,7 +53,7 @@
           - node
           - -e
           - |
-            const socket = new WebSocket("ws://{{ ansible_facts['default_ipv4']['address'] }}:5580/ws");
+            const socket = new WebSocket("ws://[::1]:5580/ws");
             socket.onmessage = (event) => { console.log(event.data); process.exit(0); };
             socket.onerror = () => process.exit(1);
             setTimeout(() => process.exit(1), 10000);

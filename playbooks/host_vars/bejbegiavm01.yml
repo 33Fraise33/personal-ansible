@@ -20,12 +20,6 @@ mounts:
 # ens19.52 is VLAN 52, see matter_interface in the homeassistant role.
 firewall_filter_input_host:
   - comment: "Allow the Matter server and OTBR APIs from Home Assistant"
-    source:
-      ip: "172.16.48.122"
-    destination:
-      port: "{5580, 8081}"
-      protocol: tcp
-  - comment: "Allow the Matter server and OTBR APIs from Home Assistant over IPv6"
     type: ip6
     source:
       ip: "2001:678:1080:1202::122"
@@ -35,7 +29,7 @@ firewall_filter_input_host:
   - comment: "Allow UDP and ICMPv6 from the Matter and Thread networks"
     source:
       interface: "{ ens19.52, wpan0 }"
-    statement: "meta l4proto { udp, ipv6-icmp } accept"
+    statement: "meta nfproto ipv6 meta l4proto { udp, ipv6-icmp } accept"
   - comment: "Drop other input from the Matter and Thread networks"
     source:
       interface: "{ ens19.52, wpan0 }"
