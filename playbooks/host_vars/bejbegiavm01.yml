@@ -17,9 +17,7 @@ mounts:
     source: /dev/disk/by-id/scsi-0QEMU_QEMU_HARDDISK_drive-scsi3
     fs: ext4
 
-# VLAN 52, used by the Thread border router and the Matter server.
-matter_interface: ens19.52
-
+# ens19.52 is VLAN 52, see matter_interface in the homeassistant role.
 firewall_filter_input_host:
   - comment: "Allow the Matter server and OTBR APIs from Home Assistant"
     source:
@@ -27,13 +25,20 @@ firewall_filter_input_host:
     destination:
       port: "{5580, 8081}"
       protocol: tcp
+  - comment: "Allow the Matter server and OTBR APIs from Home Assistant over IPv6"
+    type: ip6
+    source:
+      ip: "2001:678:1080:1202::122"
+    destination:
+      port: "{5580, 8081}"
+      protocol: tcp
   - comment: "Allow UDP and ICMPv6 from the Matter and Thread networks"
     source:
-      interface: "{ {{ matter_interface }}, wpan0 }"
+      interface: "{ ens19.52, wpan0 }"
     statement: "meta l4proto { udp, ipv6-icmp } accept"
   - comment: "Drop other input from the Matter and Thread networks"
     source:
-      interface: "{ {{ matter_interface }}, wpan0 }"
+      interface: "{ ens19.52, wpan0 }"
     statement: "drop"
 
 firewall:
@@ -43,17 +48,17 @@ firewall:
     forward:
       - comment: "Allow the Matter network into Thread"
         source:
-          interface: "{{ matter_interface }}"
+          interface: ens19.52
         destination:
           interface: wpan0
       - comment: "Allow Thread into the Matter network"
         source:
           interface: wpan0
         destination:
-          interface: "{{ matter_interface }}"
+          interface: ens19.52
       - comment: "Drop other forwarding from the Matter and Thread networks"
         source:
-          interface: "{ {{ matter_interface }}, wpan0 }"
+          interface: "{ ens19.52, wpan0 }"
         statement: "drop"
 
 docker:

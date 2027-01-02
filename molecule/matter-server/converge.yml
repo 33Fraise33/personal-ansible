@@ -6,9 +6,11 @@
     docker:
       dir:
         config: /var/lib/molecule-matter
-    matter_interface: "{{ ansible_facts['default_ipv4']['interface'] }}"
   tasks:
     - name: Deploy the Matter server
       ansible.builtin.include_role:
         name: homeassistant
         tasks_from: matter
+      vars:
+        # Task vars outrank the role's VLAN interface.
+        matter_interface: "{{ ansible_facts['default_ipv4']['interface'] }}"
